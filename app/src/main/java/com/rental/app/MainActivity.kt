@@ -48,6 +48,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -81,7 +82,7 @@ private data class RoomUiModel(val name: String)
 private data class PropertyUiModel(
     val name: String,
     val address: String,
-    val rooms: MutableList<RoomUiModel>
+    val rooms: SnapshotStateList<RoomUiModel>
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -262,7 +263,7 @@ private fun PropertiesScreen(modifier: Modifier = Modifier) {
         AddPropertyDialog(
             onDismiss = { showAddDialog = false },
             onAdd = { name, address, rooms ->
-                val initialRooms = (1..rooms.toInt()).map { RoomUiModel("Room $it") }.toMutableList()
+                val initialRooms = mutableStateListOf<RoomUiModel>().apply { (1..rooms.toInt()).forEach { add(RoomUiModel("Room $it")) } }
                 properties.add(PropertyUiModel(name.trim(), address.trim(), initialRooms))
                 showAddDialog = false
             }
