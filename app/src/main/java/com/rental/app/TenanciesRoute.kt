@@ -43,6 +43,8 @@ import com.rental.app.data.remote.SupabaseClientProvider
 import com.rental.app.data.repository.SupabaseTenancyRepository
 import com.rental.app.features.tenancies.TenancyFormValues
 import com.rental.app.features.tenancies.TenancyViewModel
+import com.rental.app.features.tenancies.RoomOccupancyCalculator
+import com.rental.app.features.tenancies.RoomOccupancyStatus
 
 @Composable
 internal fun TenanciesRoute(modifier: Modifier = Modifier) {
@@ -90,6 +92,34 @@ internal fun TenanciesRoute(modifier: Modifier = Modifier) {
             item {
                 Text("Occupancy", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Text("Room assignments and tenancy dates", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            val roomOccupancies = RoomOccupancyCalculator.calculate(state.rooms, state.tenancies)
+            val occupiedCount = roomOccupancies.count { it.status == RoomOccupancyStatus.OCCUPIED }
+            val scheduledCount = roomOccupancies.count { it.status == RoomOccupancyStatus.SCHEDULED }
+            val vacantCount = roomOccupancies.count { it.status == RoomOccupancyStatus.VACANT }
+            item {
+                Text("Room availability", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text("$occupiedCount occupied · $vacantCount vacant · $scheduledCount scheduled", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (roomOccupancies.isNotEmpty()) {
+                items(roomOccupancies, key = { "room-${it.room.id}" }) { occupancy ->
+                    val propertyName = state.properties.firstOrNull { it.id == occupancy.room.propertyId }?.name ?: "Property"
+                    val tenantName = occupancy.tenancy?.let { tenancy ->
+                        state.tenants.firstOrNull { it.id == tenancy.tenantId }?.fullName
+                    }
+                    val statusText = when (occupancy.status) {
+                        RoomOccupancyStatus.OCCUPIED -> "Occupied"
+                        RoomOccupancyStatus.SCHEDULED -> "Scheduled from ${occupancy.tenancy?.startDate}"
+                        RoomOccupancyStatus.VACANT -> "Vacant"
+                    }
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text("${occupancy.room.roomNumber} · $propertyName", fontWeight = FontWeight.SemiBold)
+                            Text(statusText, color = if (occupancy.status == RoomOccupancyStatus.OCCUPIED) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (tenantName != null && occupancy.status == RoomOccupancyStatus.OCCUPIED) Text("Tenant: $tenantName")
+                        }
+                    }
+                }
             }
             if (state.isLoading && state.tenancies.isEmpty()) item { CircularProgressIndicator() }
             if (!state.isLoading && state.tenancies.isEmpty() && state.errorMessage == null) {
