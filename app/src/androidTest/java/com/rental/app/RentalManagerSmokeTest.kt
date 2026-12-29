@@ -1,0 +1,45 @@
+package com.rental.app
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RentalManagerSmokeTest {
+
+    @get:Rule
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun landlordCanCreatePropertyAndAddRoom() {
+        composeRule.onNodeWithText("Good day 👋").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Properties").performClick()
+        composeRule.onNodeWithText("Your properties").assertIsDisplayed()
+        composeRule.onNodeWithText("Add your first property").performClick()
+
+        composeRule.onNodeWithText("Property name").performTextInput("UAT House")
+        composeRule.onNodeWithText("Address").performTextInput("12 Test Street")
+        composeRule.onNodeWithText("Add property").performClick()
+
+        composeRule.onNodeWithText("UAT House").assertIsDisplayed()
+        composeRule.onNodeWithText("1 room · Tap to view details").performClick()
+        composeRule.onNodeWithText("Rooms (1)").assertIsDisplayed()
+        composeRule.onNodeWithText("Room 1").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Add room").performClick()
+        composeRule.onNodeWithText("Room name or number").performTextInput("Room 102")
+        composeRule.onNodeWithText("Add room").performClick()
+
+        composeRule.onNodeWithText("Rooms (2)").assertIsDisplayed()
+        composeRule.onNodeWithText("Room 102").assertIsDisplayed()
+        composeRule.onNodeWithText("Vacant").assertIsDisplayed()
+    }
+}
