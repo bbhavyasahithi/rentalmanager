@@ -1,41 +1,39 @@
-<div align="center">
-
 # RentalManager
 
-### Manage properties. Track tenants. Stay on top of rent.
+**Manage properties. Track tenants. Stay on top of rent.**
 
-A landlord-focused Android rental management project.
+A landlord-focused Android rental management app built with Kotlin and Jetpack Compose.
 
 ![Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin&logoColor=white)
 ![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4)
-![Backend](https://img.shields.io/badge/Backend-Supabase-3ECF8E?logo=supabase&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Design%20%26%20Planning-orange)
+![Supabase](https://img.shields.io/badge/Backend-Supabase-3ECF8E?logo=supabase&logoColor=white)
 
-</div>
+## Project status
 
----
+The first Android application scaffold is now in the repository: Kotlin, Jetpack Compose, Material 3, app theme, launcher activity, and initial navigation/dashboard placeholders.
 
-## About
+**Build status:** The source has been committed, but the first CI build has not yet been verified. No APK should be treated as tested until the GitHub Actions build succeeds. The current release workflow produces an **unsigned** APK; signing and device testing are separate steps.
 
-RentalManager is planned as a simple Android app for landlords to manage properties, rooms, tenants, tenancies, monthly rent, payments, and outstanding balances in one place.
+## What the app is for
 
-**Current status:** Product requirements and design handoff documentation are available. The Kotlin Android application and Supabase implementation have not yet been added to this repository. No working APK is currently available.
+RentalManager helps landlords organise:
+- Properties and rooms
+- Tenant records and tenancies
+- Monthly rent records
+- Payments and outstanding balances
+- A dashboard for occupancy and rent overview
 
-## Product modules
+## Technology
 
-| Module | Purpose |
-|---|---|
-| Dashboard | Occupancy and rent overview |
-| Properties & Rooms | Organise properties and room records |
-| Tenants | Maintain tenant information |
-| Tenancies | Track move-in, move-out, and rental history |
-| Rent | Review monthly rent records |
-| Payments | Record payments and preserve payment history |
+- Kotlin 2.3.0
+- Android Gradle Plugin 8.13.0
+- Jetpack Compose + Material 3
+- Supabase Auth and PostgreSQL (planned; not connected yet)
 
 ## Design direction
 
-The provisional visual language is **Evergreen / Soft Sage**: calm, clean, and focused on operational clarity.
+Evergreen / Soft Sage, with a calm, clean interface and clear operational information.
 
 | Token | Colour |
 |---|---|
@@ -43,56 +41,46 @@ The provisional visual language is **Evergreen / Soft Sage**: calm, clean, and f
 | Soft background | `#F4F7F5` |
 | Surface | `#FFFFFF` |
 
-## Planned technology
+## Repository guide
 
-- Kotlin
-- Jetpack Compose
-- Material 3
-- Supabase Auth
-- Supabase PostgreSQL and Row Level Security
-
-## Documentation
-
-- [Product requirements (PRD)](docs/product-requirements.md)
+- [Product requirements](docs/product-requirements.md)
 - [MVP summary](docs/mvp-summary.md)
+- [Product model](docs/product-model.md)
 - [Design system](docs/design-system.md)
-- [Known gaps and limitations](docs/known-gaps-and-limitations.md)
+- [User flows](docs/flows.md)
+- [Known gaps](docs/known-gaps-and-limitations.md)
 - [Repository status](docs/repository-status.md)
-- [Source manifest](docs/source-manifest.md)
-- [Contribution guidelines](CONTRIBUTING.md)
 
-## CI/CD
+## Build
 
-GitHub Actions workflows are included:
+GitHub Actions installs Gradle 8.13, JDK 17, and Android SDK 36, then runs:
 
-- [CI workflow](.github/workflows/ci.yml) — repository checks on pushes and pull requests; Android debug build activates when the Gradle project is present.
-- [Android release workflow](.github/workflows/android-release.yml) — manual/tag-based release build and GitHub Release publishing, once Android source is added.
+```bash
+gradle :app:assembleDebug
+```
 
-See the [Actions tab](../../actions) for workflow runs.
+For local development, open this repository in a compatible Android Studio version. A Gradle Wrapper has not yet been added, so local command-line builds currently require a compatible Gradle installation.
 
 ## Security
 
-- Never commit `.env` files, signing keys, passwords, or real tenant/payment records.
-- Never embed a Supabase service-role key in the Android application.
-- Use a publishable/anon key with correctly configured Row Level Security.
-- Keep local configuration and signing materials out of version control.
+- Never commit real tenant, property, or payment data.
+- Never put a Supabase service-role key in the Android app.
+- Supabase configuration and signing credentials must remain outside version control.
+- Supabase integration and Row Level Security are not implemented yet.
 
 ## Roadmap
 
-- [x] Initial product requirements and MVP scope documented
-- [x] Provisional design direction and component references prepared
-- [x] CI and Android release workflow definitions added
-- [ ] Complete design asset and handoff upload
-- [ ] Android Kotlin/Gradle implementation
-- [ ] Supabase schema, migrations, and RLS policies
-- [ ] End-to-end testing with separate landlord accounts
-- [ ] Build and test APK on device
-- [ ] Prepare Play Store release
+- [x] Product requirements and MVP documentation
+- [x] Initial Kotlin/Compose project scaffold
+- [x] Evergreen / Soft Sage Material 3 theme
+- [x] CI and release workflow configured for Android builds
+- [ ] Verify first CI build
+- [ ] Add real navigation destinations and feature screens
+- [ ] Implement Supabase schema, Auth, and RLS
+- [ ] Implement property, room, tenant, tenancy, rent, and payment flows
+- [ ] Test APK on a physical Android device
+- [ ] Complete Play Store preparation and release
 
 ---
 
-<div align="center">
-
-**RentalManager** · A practical digital rental register for landlords.
-
-</div>
+*Built as a practical digital rental register for landlords.*
