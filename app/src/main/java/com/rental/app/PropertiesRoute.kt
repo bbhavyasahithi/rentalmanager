@@ -49,9 +49,12 @@ import com.rental.app.data.repository.SupabasePropertyRepository
 import com.rental.app.features.properties.PropertyViewModel
 
 @Composable
-internal fun PropertiesRoute(modifier: Modifier = Modifier) {
+internal fun PropertiesRoute(
+    modifier: Modifier = Modifier,
+    viewModelOverride: PropertyViewModel? = null
+) {
     val clientResult = remember { SupabaseClientProvider.get() }
-    val vm: PropertyViewModel? = if (clientResult.isSuccess) {
+    val vm: PropertyViewModel? = viewModelOverride ?: if (clientResult.isSuccess) {
         val client = clientResult.getOrThrow()
         viewModel(factory = remember(client) {
             object : ViewModelProvider.Factory {

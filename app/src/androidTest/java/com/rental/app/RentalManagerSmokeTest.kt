@@ -1,80 +1,109 @@
 package com.rental.app
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.rental.app.data.model.PropertyDto
+import com.rental.app.data.model.RoomDto
+import com.rental.app.data.repository.PropertyRepository
+import com.rental.app.features.properties.PropertyViewModel
+import com.rental.app.ui.theme.RentalManagerTheme
 import org.junit.Rule
 import org.junit.Test
-import org.junit.runner.RunWith
 
-@RunWith(AndroidJUnit4::class)
 class RentalManagerSmokeTest {
-
     @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+    val composeRule = createComposeRule()
 
     @Test
     fun landlordCanCreatePropertyAndAddRoom() {
-        composeRule.onNodeWithText("Good day 👋").assertIsDisplayed()
+        val repository = FakePropertyRepository()
+        val vm = PropertyViewModel(repository)
+        composeRule.setContent {
+            RentalManagerTheme { PropertiesRoute(viewModelOverride = vm) }
+        }
 
-        composeRule.onNodeWithText("Properties").performClick()
         composeRule.onNodeWithText("Your properties").assertIsDisplayed()
-        composeRule.onNodeWithText("Add your first property").performClick()
-
+        composeRule.onNodeWithContentDescription("Add property").performClick()
         composeRule.onNodeWithText("Property name").performTextInput("UAT House")
-        composeRule.onNodeWithText("Address").performTextInput("12 Test Street")
-        composeRule.onAllNodesWithText("Add property")[1].performClick()
+        composeRule.onNodeWithText("Full address").performTextInput("12 Test Street")
+        composeRule.onNodeWithText("City").performTextInput("Hyderabad")
+        composeRule.onNodeWithText("State").performTextInput("Telangana")
+        composeRule.onNodeWithText("PIN code").performTextInput("500001")
+        composeRule.onNodeWithText("Save").performClick()
 
         composeRule.onNodeWithText("UAT House").assertIsDisplayed()
-        composeRule.onNodeWithText("1 room · Tap to view details").performClick()
-        composeRule.onNodeWithText("Rooms (1)").assertIsDisplayed()
-        composeRule.onNodeWithText("Room 1").assertIsDisplayed()
-
+        composeRule.onNodeWithText("12 Test Street").performClick()
+        composeRule.onNodeWithText("Rooms (0)").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Add room").performClick()
-        composeRule.onNodeWithText("Room name or number").performTextInput("Room 102")
-        composeRule.onAllNodesWithText("Add room")[1].performClick()
-
-        composeRule.onNodeWithText("Rooms (2)").assertIsDisplayed()
+        composeRule.onNodeWithText("Room number or name").performTextInput("Room 102")
+        composeRule.onNodeWithText("Save").performClick()
         composeRule.onNodeWithText("Room 102").assertIsDisplayed()
-        composeRule.onNodeWithText("Vacant").assertIsDisplayed()
     }
-    @Test
-    fun landlordCanEditAndDeletePropertyAndRoom() {
-        composeRule.onNodeWithText("Properties").performClick()
-        composeRule.onNodeWithText("Add your first property").performClick()
-        composeRule.onNodeWithText("Property name").performTextInput("Garden Home")
-        composeRule.onNodeWithText("Address").performTextInput("Old Address")
-        composeRule.onAllNodesWithText("Add property")[1].performClick()
 
+    @Test
+    fun landlordCanEditPropertyAndRoom() {
+        val repository = FakePropertyRepository()
+        repository.properties += repository.property("Existing Home")
+        repository.rooms["p1"] = mutableListOf(repository.room("p1", "101"))
+        val vm = PropertyViewModel(repository)
+        composeRule.setContent {
+            RentalManagerTheme { PropertiesRoute(viewModelOverride = vm) }
+        }
+
+        composeRule.onNodeWithText("Existing Home").performClick()
         composeRule.onNodeWithContentDescription("Edit property").performClick()
         composeRule.onNodeWithText("Property name").performTextClearance()
-        composeRule.onNodeWithText("Property name").performTextInput("Garden Residence")
-        composeRule.onNodeWithText("Address").performTextClearance()
-        composeRule.onNodeWithText("Address").performTextInput("New Address")
-        composeRule.onNodeWithText("Save changes").performClick()
-        composeRule.onNodeWithText("Garden Residence").assertIsDisplayed()
+        composeRule.onNodeWithText("Property name").performTextInput("Updated Home")
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("Updated Home").assertIsDisplayed()
 
-        composeRule.onNodeWithText("1 room · Tap to view details").performClick()
         composeRule.onNodeWithContentDescription("Edit room").performClick()
-        composeRule.onNodeWithText("Room name or number").performTextClearance()
-        composeRule.onNodeWithText("Room name or number").performTextInput("Bedroom A")
-        composeRule.onNodeWithText("Save changes").performClick()
-        composeRule.onNodeWithText("Bedroom A").assertIsDisplayed()
+        composeRule.onNodeWithText("Room number or name").performTextClearance()
+        composeRule.onNodeWithText("Room number or name").performTextInput("A-101")
+        composeRule.onNodeWithText("Save").performClick()
+        composeRule.onNodeWithText("A-101").assertIsDisplayed()
+    }
+}
 
-        composeRule.onNodeWithContentDescription("Delete room").performClick()
-        composeRule.onNodeWithText("Delete").performClick()
-        composeRule.onNodeWithText("Rooms (0)").assertIsDisplayed()
+private class FakePropertyRepository : PropertyRepository {
+    val properties = mutableListOf<PropertyDto>()
+    val rooms = mutableMapOf<String, MutableList<RoomDto>>()
 
-        composeRule.onNodeWithText("All properties").performClick()
-        composeRule.onNodeWithContentDescription("Delete property").performClick()
-        composeRule.onNodeWithText("Delete").performClick()
-        composeRule.onNodeWithText("No properties added yet.").assertIsDisplayed()
+    fun property(name: String) = PropertyDto(
+        id = "p1", landlordId = "landlord-test", name = name,
+        fullAddress = "12 Main Road", city = "Hyderabad",
+        state = "Telangana", pinCode = "500001"
+    )
+
+    fun room(propertyId: String, number: String) = RoomDto(
+        id = "r1", propertyId = propertyId, landlordId = "landlord-test",
+        roomNumber = number, floor = null
+    )
+
+    override suspend fun getProperties(): List<PropertyDto> = properties.toList()
+
+    override suspend fun addProperty(name: String, fullAddress: String, city: String, state: String, pinCode: String, description: String?): PropertyDto =
+        property(name).copy(fullAddress = fullAddress, city = city, state = state, pinCode = pinCode, description = description)
+            .also { properties += it }
+
+    override suspend fun updateProperty(property: PropertyDto): PropertyDto {
+        properties.replaceAll { if (it.id == property.id) property else it }
+        return property
     }
 
+    override suspend fun getRooms(propertyId: String): List<RoomDto> = rooms[propertyId].orEmpty().toList()
+
+    override suspend fun addRoom(propertyId: String, roomNumber: String, floor: String?): RoomDto =
+        room(propertyId, roomNumber).copy(id = "r${rooms[propertyId].orEmpty().size + 1}", floor = floor)
+            .also { rooms.getOrPut(propertyId) { mutableListOf() }.add(it) }
+
+    override suspend fun updateRoom(room: RoomDto): RoomDto {
+        rooms[room.propertyId]?.replaceAll { if (it.id == room.id) room else it }
+        return room
+    }
 }

@@ -1,6 +1,8 @@
 package com.rental.app.data.repository
 
 import com.rental.app.data.model.PropertyDto
+import com.rental.app.data.model.PropertyUpdatePayload
+import com.rental.app.data.model.RoomUpdatePayload
 import com.rental.app.data.model.RoomDto
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -47,7 +49,15 @@ class SupabasePropertyRepository(
         val id = property.id ?: throw IllegalArgumentException("Property ID is missing.")
         val ownerId = landlordId()
         require(property.landlordId == ownerId) { "This property does not belong to the signed-in account." }
-        return client.from("properties").update(property) {
+        val payload = PropertyUpdatePayload(
+            name = property.name.trim(),
+            fullAddress = property.fullAddress.trim(),
+            city = property.city.trim(),
+            state = property.state.trim(),
+            pinCode = property.pinCode.trim(),
+            description = property.description?.trim()?.ifBlank { null }
+        )
+        return client.from("properties").update(payload) {
             select()
             filter { eq("id", id) }
         }.decodeSingle()
@@ -76,7 +86,11 @@ class SupabasePropertyRepository(
         val id = room.id ?: throw IllegalArgumentException("Room ID is missing.")
         val ownerId = landlordId()
         require(room.landlordId == ownerId) { "This room does not belong to the signed-in account." }
-        return client.from("rooms").update(room) {
+        val payload = RoomUpdatePayload(
+            roomNumber = room.roomNumber.trim(),
+            floor = room.floor?.trim()?.ifBlank { null }
+        )
+        return client.from("rooms").update(payload) {
             select()
             filter { eq("id", id) }
         }.decodeSingle()
