@@ -62,6 +62,8 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
  var paymentDate by remember { mutableStateOf(LocalDate.now().toString()) }
  var method by remember { mutableStateOf("Cash") }
  var reference by remember { mutableStateOf("") }
+ var reverseFor by remember { mutableStateOf<String?>(null) }
+ var reversalReason by remember { mutableStateOf("") }
  LaunchedEffect(Unit) { vm.load() }
  LaunchedEffect(state.message) { if (state.message == "Payment recorded successfully.") paymentFor = null }
  val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
@@ -93,7 +95,7 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
     MetricCard("Outstanding", outstanding, Modifier.weight(1f))
    }
   }
-  if (state.loading || state.generating || state.savingPayment) item { CircularProgressIndicator() }
+  if (state.loading || state.generating || state.savingPayment || state.reversingPayment) item { CircularProgressIndicator() }
   state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error); OutlinedButton(onClick = { vm.load() }) { Text("Refresh") } } }
   state.message?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
   if (!state.loading && summaries.isEmpty() && state.error == null) item { Text("No rent records for this month. Generate records for eligible tenancies.") }
@@ -121,6 +123,11 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
       history.forEach { payment ->
        Text("Rs " + String.format(Locale.getDefault(), "%.2f", payment.amount) + " · " + payment.paymentDate + " · " + (payment.method ?: "Unspecified"))
        if (!payment.reference.isNullOrBlank()) Text("Reference: " + payment.reference)
+       if (vm.isReversed(payment.id)) {
+        Text("Reversed · " + (vm.reversalReason(payment.id) ?: "No reason"), color = MaterialTheme.colorScheme.error)
+       } else {
+        OutlinedButton(onClick = { reverseFor = payment.id; reversalReason = "" }, enabled = !state.reversingPayment) { Text("Reverse payment") }
+       }
       }
      }
     }
@@ -145,6 +152,27 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
    confirmButton = { Button(enabled = !state.savingPayment, onClick = { vm.recordPayment(selected.record.id, amount, paymentDate, method, reference) }) { Text(if (state.savingPayment) "Saving…" else "Save payment") } },
    dismissButton = { TextButton(onClick = { paymentFor = null }, enabled = !state.savingPayment) { Text("Cancel") } }
   )
+ }
+ val paymentToReverse = state.payments.firstOrNull { it.id == reverseFor }
+ if (paymentToReverse != null) {
+  AlertDialog(
+   onDismissRequest = { if (!state.reversingPayment) reverseFor = null },
+   title = { Text("Reverse payment") },
+   text = {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+     Text("This keeps the original payment in the history and excludes it from the paid balance.")
+     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+     OutlinedTextField(reversalReason, { reversalReason = it }, label = { Text("Reason for reversal") }, minLines = 2)
+    }
+   },
+   confirmButton = {
+    Button(enabled = !state.reversingPayment && reversalReason.isNotBlank(), onClick = {
+     vm.reversePayment(paymentToReverse.id, reversalReason)
+    }) { Text(if (state.reversingPayment) "Reversing…" else "Confirm reversal") }
+   },
+   dismissButton = { TextButton(onClick = { reverseFor = null }, enabled = !state.reversingPayment) { Text("Cancel") } }
+  )
+  LaunchedEffect(state.message) { if (state.message?.startsWith("Payment reversed.") == true) reverseFor = null }
  }
 }
 @Composable

@@ -8,4 +8,5 @@ interface RentRepository {
  suspend fun getReversals(): List<PaymentReversalDto>
  suspend fun generateMonthlyRentRecords(month: String): Int
  suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?): PaymentDto
+ suspend fun reversePayment(paymentId: String, reason: String): PaymentReversalDto
 }

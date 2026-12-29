@@ -38,4 +38,11 @@ class SupabaseRentRepository(private val client: SupabaseClient) : RentRepositor
    put("p_reference", reference)
   }).decodeAs<PaymentDto>()
  }
+ override suspend fun reversePayment(paymentId: String, reason: String): PaymentReversalDto {
+  requireSession()
+  return client.postgrest.rpc("reverse_rent_payment", buildJsonObject {
+   put("p_payment_id", paymentId)
+   put("p_reason", reason)
+  }).decodeAs<PaymentReversalDto>()
+ }
 }

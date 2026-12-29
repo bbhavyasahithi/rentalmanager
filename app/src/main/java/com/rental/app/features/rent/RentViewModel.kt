@@ -22,6 +22,7 @@ data class RentUiState(
  val loading: Boolean = false,
  val generating: Boolean = false,
  val savingPayment: Boolean = false,
+ val reversingPayment: Boolean = false,
  val error: String? = null,
  val message: String? = null
 )
@@ -85,6 +86,27 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    }
   }
  }
+ fun reversePayment(paymentId: String, reason: String) {
+  if (_state.value.reversingPayment) return
+  val cleanReason = reason.trim()
+  if (cleanReason.isBlank()) {
+   _state.update { it.copy(error = "Enter a reason for reversing this payment.") }
+   return
+  }
+  viewModelScope.launch {
+   _state.update { it.copy(reversingPayment = true, error = null, message = null) }
+   try {
+    repository.reversePayment(paymentId, cleanReason)
+    val reversals = repository.getReversals()
+    _state.update { it.copy(reversals = reversals, reversingPayment = false, message = "Payment reversed. The original payment remains in the audit history.") }
+   } catch (failure: Throwable) {
+    if (failure is CancellationException) throw failure
+    _state.update { it.copy(reversingPayment = false, error = failure.message ?: "Unable to reverse payment.") }
+   }
+  }
+ }
+ fun isReversed(paymentId: String): Boolean = _state.value.reversals.any { it.paymentId == paymentId }
+ fun reversalReason(paymentId: String): String? = _state.value.reversals.firstOrNull { it.paymentId == paymentId }?.reason
  fun summaries(): List<RentRecordSummary> {
   val current = _state.value
   val reversed = current.reversals.mapTo(mutableSetOf()) { it.paymentId }
