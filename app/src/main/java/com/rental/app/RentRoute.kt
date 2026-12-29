@@ -73,7 +73,25 @@ internal fun RentRoute(
  var paymentRequestId by remember { mutableStateOf(UUID.randomUUID().toString()) }
  var reverseFor by remember { mutableStateOf<String?>(null) }
  var reversalReason by remember { mutableStateOf("") }
- LaunchedEffect(Unit) { vm.load() }
+ var detailsFor by remember { mutableStateOf<String?>(null) }
+ var detailTenantName by remember { mutableStateOf<String?>(null) }
+ var detailLocation by remember { mutableStateOf<String?>(null) }
+ LaunchedEffect(targetRecordId, targetMonth) {
+  if (targetRecordId != null) {
+   detailsFor = targetRecordId
+   detailTenantName = targetTenantName
+   detailLocation = targetLocation
+   vm.load(targetMonth ?: vm.state.value.month)
+  } else if (targetMonth == null) {
+   vm.load()
+  }
+ }
+ LaunchedEffect(state.records, targetRecordId) {
+  if (targetRecordId != null && state.records.any { it.id == targetRecordId }) {
+   detailsFor = targetRecordId
+   onTargetHandled()
+  }
+ }
  LaunchedEffect(state.message) { if (state.message == "Payment recorded successfully.") paymentFor = null }
  val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
  val summaries = vm.summaries()
