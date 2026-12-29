@@ -1,6 +1,6 @@
 -- M4 rent snapshots, payment limits, idempotency and immutable reversals.
 begin;
-select plan(21);
+select plan(22);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('73333333-3333-4333-8333-333333333333','authenticated','authenticated','m4-a@example.test','',now(),now(),now()),
@@ -24,6 +24,7 @@ insert into public.rent_records (id,landlord_id,tenancy_id,billing_month,period_
 set local role authenticated;
 set local request.jwt.claim.sub = '73333333-3333-4333-8333-333333333333';
 select is((select count(*)::integer from public.rent_records),1,'landlord sees own rent record');
+select throws_ok($update public.rent_records set rent_due=1 where id='c3333333-3333-4333-8333-333333333333'$,'42501','generated rent snapshot cannot be edited');
 select throws_ok($$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-12-01','2026-12-01','2026-12-31',12000,'2026-12-05')$$,'23505','duplicate tenancy and month is rejected');
 select throws_ok($$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-11-01','2026-11-20','2026-11-01',12000,'2026-11-05')$$,'23514','invalid rent period is rejected');
 select throws_ok($$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-11-01','2026-11-01','2026-11-30',0,'2026-11-05')$$,'23514','zero rent due is rejected');
