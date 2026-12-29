@@ -173,7 +173,7 @@ internal fun RentRoute(
        if (vm.isReversed(payment.id)) {
         Text("Reversed · " + (vm.reversalReason(payment.id) ?: "No reason"), color = MaterialTheme.colorScheme.error)
        } else {
-        OutlinedButton(onClick = { reverseFor = payment.id; reversalReason = "" }, enabled = !state.reversingPayment) { Text("Reverse payment") }
+        OutlinedButton(onClick = { vm.clearReversalError(); reverseFor = payment.id; reversalReason = "" }, enabled = !state.reversingPayment) { Text("Reverse payment") }
        }
       }
      }
@@ -222,6 +222,7 @@ internal fun RentRoute(
      if (detailTenantId != null) TextButton(onClick = { detailsFor = null; onOpenTenant(detailTenantId!!) }) { Text("Tenant details") }
      TextButton(onClick = { detailsFor = null; onBackToDashboard() }) { Text("Back to dashboard") }
      if (detail.outstanding > 0.009) TextButton(onClick = {
+      vm.clearPaymentError()
       paymentRequestId = UUID.randomUUID().toString()
       amount = String.format(Locale.US, "%.2f", detail.outstanding)
       paymentDate = LocalDate.now().toString()

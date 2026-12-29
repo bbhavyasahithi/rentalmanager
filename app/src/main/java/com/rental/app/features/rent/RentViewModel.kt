@@ -145,6 +145,8 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    }
   }
  }
+ fun clearPaymentError() { _state.update { it.copy(paymentError = null) } }
+ fun clearReversalError() { _state.update { it.copy(reversalError = null) } }
  fun isReversed(paymentId: String): Boolean = _state.value.reversals.any { it.paymentId == paymentId }
  fun reversalReason(paymentId: String): String? = _state.value.reversals.firstOrNull { it.paymentId == paymentId }?.reason
  fun summaries(): List<RentRecordSummary> =
