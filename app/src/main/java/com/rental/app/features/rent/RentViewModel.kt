@@ -108,9 +108,15 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    _state.update { it.copy(savingPayment = true, paymentMutationRecordId = recordId, paymentError = null, error = null, message = null) }
    try {
     repository.recordPayment(recordId, amount.toDouble(), date, idempotencyKey, method.ifBlank { null }, reference.ifBlank { null })
-    val payments = repository.getPayments()
-    val reversals = repository.getReversals()
-    _state.update { it.copy(payments = payments, reversals = reversals, savingPayment = false, message = "Payment recorded successfully.") }
+    _state.update { it.copy(savingPayment = false, message = "Payment recorded successfully.") }
+    try {
+     val payments = repository.getPayments()
+     val reversals = repository.getReversals()
+     _state.update { it.copy(payments = payments, reversals = reversals) }
+    } catch (refreshFailure: Throwable) {
+     if (refreshFailure is CancellationException) throw refreshFailure
+     _state.update { it.copy(error = "Payment was recorded, but payment history could not be refreshed. Refresh before recording another payment.") }
+    }
    } catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
     _state.update { it.copy(savingPayment = false, paymentError = failure.message ?: "Unable to record payment.") }
@@ -134,9 +140,15 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    _state.update { it.copy(reversingPayment = true, reversalError = null, error = null, message = null) }
    try {
     repository.reversePayment(paymentId, cleanReason)
-    val payments = repository.getPayments()
-    val reversals = repository.getReversals()
-    _state.update { it.copy(payments = payments, reversals = reversals, reversingPayment = false, message = "Payment reversed. The original payment remains in the audit history.") }
+    _state.update { it.copy(reversingPayment = false, message = "Payment reversed. The original payment remains in the audit history.") }
+    try {
+     val payments = repository.getPayments()
+     val reversals = repository.getReversals()
+     _state.update { it.copy(payments = payments, reversals = reversals) }
+    } catch (refreshFailure: Throwable) {
+     if (refreshFailure is CancellationException) throw refreshFailure
+     _state.update { it.copy(error = "Payment reversal was completed, but payment history could not be refreshed. Refresh before taking further action.") }
+    }
    } catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
     _state.update { it.copy(reversingPayment = false, reversalError = failure.message ?: "Unable to reverse payment.") }
