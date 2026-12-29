@@ -1,6 +1,6 @@
 -- M4 rent snapshots, payment limits, idempotency and immutable reversals.
 begin;
-select plan(37);
+select plan(38);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('73333333-3333-4333-8333-333333333333','authenticated','authenticated','m4-a@example.test','',now(),now(),now()),
@@ -30,7 +30,8 @@ select is((public.record_rent_payment('c3333333-3333-4333-8333-333333333333',500
 select is((public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)).id,(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'retry returns original payment');
 select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',8000,'2026-12-02','d4444444-4444-4444-8444-444444444444',null,null)$$,'22023','overpayment is rejected');
 select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',1.001,'2026-12-02','d7777777-7777-4777-8777-777777777777',null,null)$$,'22023','backend rejects payment amounts with more than two decimal places');
-select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','UPI','different reference')$$,'23505','retry with changed payment metadata is rejected');
+select throws_ok($select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','UPI','different reference')$,'23505','retry with changed payment metadata is rejected');
+select throws_ok($select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',4000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)$,'23505','retry with changed amount is rejected');
 select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',100,'2999-01-01','d5555555-5555-4555-8555-555555555555',null,null)$$,'22023','future payment date is rejected');
 select lives_ok($$select public.reverse_rent_payment((select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'Entered against wrong bill')$$,'payment reversal is recorded with reason');
 select is((select count(*)::integer from public.payment_reversals),1,'reversal audit row is retained');
