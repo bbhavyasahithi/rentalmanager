@@ -138,7 +138,7 @@ class DashboardViewModelTest {
         viewModel.load()
         runCurrent()
         viewModel.shiftMonth(1)
-        advanceUntilIdle()
+        runCurrent()
 
         assertEquals(2000.0, viewModel.state.value.summary?.expected ?: 0.0, 0.001)
         firstRequest.complete(DashboardSummaryDto(expected = 12000.0))
