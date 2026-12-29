@@ -140,6 +140,22 @@ begin
     for update;
     if not found then raise exception 'Rent record not found' using errcode = 'P0002'; end if;
 
+    -- Another request using the same key may have committed while this call
+    -- waited for the rent-row lock. Recheck before balance validation so an
+    -- identical concurrent retry returns the committed payment, not an
+    -- erroneous overpayment response.
+    select * into v_existing from public.payments
+    where landlord_id = v_landlord and idempotency_key = p_idempotency_key;
+    if found then
+        if v_existing.rent_record_id <> p_rent_record_id or v_existing.amount <> p_amount
+            or v_existing.payment_date <> p_payment_date
+            or v_existing.method is distinct from nullif(btrim(p_method), '')
+            or v_existing.reference is distinct from nullif(btrim(p_reference), '') then
+            raise exception 'Idempotency key was already used for a different payment' using errcode = '23505';
+        end if;
+        return v_existing;
+    end if;
+
     select coalesce(sum(p.amount), 0) into v_paid
     from public.payments p
     where p.rent_record_id = p_rent_record_id and p.landlord_id = v_landlord
