@@ -211,3 +211,84 @@ revoke all on function public.record_rent_payment(uuid,numeric,date,uuid,text,te
 revoke all on function public.reverse_rent_payment(uuid,text) from public, anon;
 grant execute on function public.record_rent_payment(uuid,numeric,date,uuid,text,text) to authenticated;
 grant execute on function public.reverse_rent_payment(uuid,text) to authenticated;
+
+-- Generate missing calendar-month rent snapshots for the signed-in landlord.
+-- Returns the number of newly inserted records; repeated calls are harmless.
+create or replace function public.generate_monthly_rent_records(
+    p_billing_month date
+) returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    v_landlord uuid := auth.uid();
+    v_month_start date;
+    v_month_end date;
+    v_inserted integer := 0;
+begin
+    if v_landlord is null then
+        raise exception 'Authentication required' using errcode = '42501';
+    end if;
+    if p_billing_month is null or p_billing_month <> date_trunc('month', p_billing_month)::date then
+        raise exception 'Billing month must be the first day of a month' using errcode = '22023';
+    end if;
+    v_month_start := p_billing_month;
+    v_month_end := (p_billing_month + interval '1 month - 1 day')::date;
+
+    with eligible as (
+        select
+            t.id as tenancy_id,
+            t.landlord_id,
+            greatest(t.start_date, v_month_start) as period_start,
+            least(coalesce(t.end_date, v_month_end), v_month_end) as period_end,
+            t.monthly_rent,
+            (v_month_end - v_month_start + 1)::numeric as month_days,
+            (least(coalesce(t.end_date, v_month_end), v_month_end)
+                - greatest(t.start_date, v_month_start) + 1)::numeric as eligible_days,
+            (t.start_date > v_month_start) as partial_first,
+            (t.end_date is not null and t.end_date < v_month_end) as partial_final,
+            t.start_date,
+            t.end_date
+        from public.tenancies t
+        where t.landlord_id = v_landlord
+          and t.start_date <= v_month_end
+          and (t.end_date is null or t.end_date >= v_month_start)
+    ),
+    prepared as (
+        select
+            tenancy_id, landlord_id, period_start, period_end,
+            round(monthly_rent * eligible_days / month_days, 2) as rent_due,
+            case
+                when partial_first and partial_final then
+                    greatest(
+                        5,
+                        case when extract(day from start_date) > 5 then extract(day from start_date)::integer else 5 end,
+                        case when extract(day from end_date) > 5 then extract(day from end_date)::integer else 5 end
+                    )
+                when partial_first then
+                    greatest(5, case when extract(day from start_date) > 5 then extract(day from start_date)::integer else 5 end)
+                when partial_final then
+                    greatest(5, case when extract(day from end_date) > 5 then extract(day from end_date)::integer else 5 end)
+                else 5
+            end as due_day
+        from eligible
+    ),
+    inserted as (
+        insert into public.rent_records
+            (landlord_id, tenancy_id, billing_month, period_start, period_end, rent_due, due_date)
+        select landlord_id, tenancy_id, v_month_start, period_start, period_end,
+               rent_due, make_date(extract(year from v_month_start)::integer,
+                                  extract(month from v_month_start)::integer, due_day)
+        from prepared
+        where rent_due > 0
+        on conflict (tenancy_id, billing_month) do nothing
+        returning id
+    )
+    select count(*)::integer into v_inserted from inserted;
+    return v_inserted;
+end;
+$$;
+
+revoke all on function public.generate_monthly_rent_records(date) from public, anon;
+grant execute on function public.generate_monthly_rent_records(date) to authenticated;
