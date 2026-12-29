@@ -48,12 +48,12 @@ select is(public.generate_monthly_rent_records('2027-01-01'),1,'updated tenancy 
 select is((select rent_due from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-01-01'),9677.42::numeric,'future rent uses updated monthly rate and inclusive end date');
 select is((select due_date from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-01-01'),'2027-01-20'::date,'updated final-month rent is due on move-out date');
 
-update public.tenancies set start_date='2027-03-12', end_date=null where id='b3333333-3333-4333-8333-333333333333';
+update public.tenancies set start_date='2027-03-12', end_date=null, monthly_rent=12000 where id='b3333333-3333-4333-8333-333333333333';
 select is(public.generate_monthly_rent_records('2027-03-01'),1,'partial first month generates a rent snapshot');
 select is((select rent_due from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-03-01'),7741.94::numeric,'partial first month is prorated inclusively and rounded to two decimals');
 select is((select due_date from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-03-01'),'2027-03-12'::date,'partial first month is due on move-in date when after the fifth');
 
-update public.tenancies set start_date='2026-01-01', end_date='2027-04-12' where id='b3333333-3333-4333-8333-333333333333';
+update public.tenancies set start_date='2026-01-01', end_date='2027-04-12', monthly_rent=12000 where id='b3333333-3333-4333-8333-333333333333';
 select is(public.generate_monthly_rent_records('2027-04-01'),1,'partial final month generates a rent snapshot');
 select is((select rent_due from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-04-01'),4800::numeric,'partial final month is prorated inclusively');
 select is((select due_date from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-04-01'),'2027-04-12'::date,'partial final month is due on move-out date when after the fifth');
