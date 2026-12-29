@@ -210,6 +210,61 @@ class RentViewModelTest {
         assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
         assertEquals(true, viewModel.isReversed("payment-1"))
     }
+    @Test
+    fun cancelledPaymentSubmissionClearsSavingStateAndReleasesMutationLock() = runTest(dispatcher) {
+        val paymentRequest = CompletableDeferred<PaymentDto>()
+        var reversalCalls = 0
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String) = emptyList<RentRecordDto>()
+            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getReversals() = emptyList<PaymentReversalDto>()
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?): PaymentDto = paymentRequest.await()
+            override suspend fun reversePayment(paymentId: String, reason: String): PaymentReversalDto {
+                reversalCalls += 1
+                return PaymentReversalDto(id = "reversal-1", paymentId = paymentId, reason = reason)
+            }
+        }
+        val viewModel = RentViewModel(repository)
+        viewModel.recordPayment("rent-1", "100.00", LocalDate.now().toString(), "Cash", "", "request-1")
+        runCurrent()
+        assertEquals(true, viewModel.state.value.savingPayment)
+        paymentRequest.cancel()
+        runCurrent()
+        assertFalse(viewModel.state.value.savingPayment)
+        viewModel.reversePayment("payment-1", "Incorrect entry")
+        advanceUntilIdle()
+        assertEquals(1, reversalCalls)
+        assertFalse(viewModel.state.value.reversingPayment)
+    }
+
+    @Test
+    fun cancelledReversalClearsReversingStateAndReleasesMutationLock() = runTest(dispatcher) {
+        val reversalRequest = CompletableDeferred<PaymentReversalDto>()
+        var paymentCalls = 0
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String) = emptyList<RentRecordDto>()
+            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getReversals() = emptyList<PaymentReversalDto>()
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?): PaymentDto {
+                paymentCalls += 1
+                return PaymentDto(id = "payment-2", rentRecordId = rentRecordId, amount = amount, paymentDate = paymentDate, method = method, reference = reference)
+            }
+            override suspend fun reversePayment(paymentId: String, reason: String): PaymentReversalDto = reversalRequest.await()
+        }
+        val viewModel = RentViewModel(repository)
+        viewModel.reversePayment("payment-1", "Incorrect entry")
+        runCurrent()
+        assertEquals(true, viewModel.state.value.reversingPayment)
+        reversalRequest.cancel()
+        runCurrent()
+        assertFalse(viewModel.state.value.reversingPayment)
+        viewModel.recordPayment("rent-1", "100.00", LocalDate.now().toString(), "Cash", "", "request-2")
+        advanceUntilIdle()
+        assertEquals(1, paymentCalls)
+        assertFalse(viewModel.state.value.savingPayment)
+    }
     private fun record(id: String, month: String) = RentRecordDto(
         id = id,
         tenancyId = "tenancy-1",

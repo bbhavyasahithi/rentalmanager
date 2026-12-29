@@ -112,6 +112,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
     _state.update { it.copy(savingPayment = false, error = failure.message ?: "Unable to record payment.") }
    } finally {
     paymentDataVersion++
+    _state.update { it.copy(savingPayment = false) }
     paymentMutationInProgress = false
    }
   }
@@ -137,6 +138,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
     _state.update { it.copy(reversingPayment = false, error = failure.message ?: "Unable to reverse payment.") }
    } finally {
     paymentDataVersion++
+    _state.update { it.copy(reversingPayment = false) }
     paymentMutationInProgress = false
    }
   }
