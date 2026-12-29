@@ -79,13 +79,14 @@ private val destinations = listOf(
     AppDestination("Rent", Icons.Default.Payments)
 )
 
-private data class RoomUiModel(var name: String)
+private class RoomUiModel(name: String) {
+    var name by mutableStateOf(name)
+}
 
-private data class PropertyUiModel(
-    var name: String,
-    var address: String,
-    val rooms: SnapshotStateList<RoomUiModel>
-)
+private class PropertyUiModel(name: String, address: String, val rooms: SnapshotStateList<RoomUiModel>) {
+    var name by mutableStateOf(name)
+    var address by mutableStateOf(address)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
