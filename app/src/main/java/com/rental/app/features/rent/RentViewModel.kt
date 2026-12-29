@@ -29,6 +29,7 @@ data class RentUiState(
 data class RentRecordSummary(val record: RentRecordDto, val paid: Double, val outstanding: Double, val status: String)
 class RentViewModel(private val repository: RentRepository) : ViewModel() {
  private var loadVersion = 0
+ private var paymentMutationInProgress = false
  private val _state = MutableStateFlow(RentUiState())
  val state: StateFlow<RentUiState> = _state.asStateFlow()
  fun load(month: String = _state.value.month) {
@@ -79,7 +80,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
   }
  }
  fun recordPayment(recordId: String, amountText: String, date: String, method: String, reference: String, idempotencyKey: String) {
-  if (_state.value.savingPayment) return
+  if (paymentMutationInProgress) return
   val amount = amountText.trim().toBigDecimalOrNull()
   if (amount == null || amount <= java.math.BigDecimal.ZERO || amount.scale().coerceAtLeast(0) > 2) {
    _state.update { it.copy(error = "Enter a positive amount with up to 2 decimal places.") }; return
@@ -88,6 +89,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
   if (parsedDate == null || parsedDate.isAfter(LocalDate.now())) {
    _state.update { it.copy(error = "Enter a valid payment date that is not in the future.") }; return
   }
+  paymentMutationInProgress = true
   viewModelScope.launch {
    _state.update { it.copy(savingPayment = true, error = null, message = null) }
    try {
@@ -98,25 +100,31 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    } catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
     _state.update { it.copy(savingPayment = false, error = failure.message ?: "Unable to record payment.") }
+   } finally {
+    paymentMutationInProgress = false
    }
   }
  }
  fun reversePayment(paymentId: String, reason: String) {
-  if (_state.value.reversingPayment) return
+  if (paymentMutationInProgress) return
   val cleanReason = reason.trim()
   if (cleanReason.isBlank()) {
    _state.update { it.copy(error = "Enter a reason for reversing this payment.") }
    return
   }
+  paymentMutationInProgress = true
   viewModelScope.launch {
    _state.update { it.copy(reversingPayment = true, error = null, message = null) }
    try {
     repository.reversePayment(paymentId, cleanReason)
+    val payments = repository.getPayments()
     val reversals = repository.getReversals()
-    _state.update { it.copy(reversals = reversals, reversingPayment = false, message = "Payment reversed. The original payment remains in the audit history.") }
+    _state.update { it.copy(payments = payments, reversals = reversals, reversingPayment = false, message = "Payment reversed. The original payment remains in the audit history.") }
    } catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
     _state.update { it.copy(reversingPayment = false, error = failure.message ?: "Unable to reverse payment.") }
+   } finally {
+    paymentMutationInProgress = false
    }
   }
  }
