@@ -138,7 +138,13 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                 destinations.forEachIndexed { index, destination ->
                     NavigationBarItem(
                         selected = selectedTab == index,
-                        onClick = { selectedTab = index },
+                        onClick = {
+                            if (index != 2) {
+                                selectedTenantTargetId = null
+                                openedTenantFromDashboard = false
+                            }
+                            selectedTab = index
+                        },
                         icon = { Icon(destination.icon, contentDescription = destination.label) },
                         label = { Text(destination.label) }
                     )
