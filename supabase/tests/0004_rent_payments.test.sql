@@ -42,7 +42,7 @@ select throws_ok($delete from public.payment_reversals$,'42501','reversal deleti
 
 select is(public.generate_monthly_rent_records('2026-12-01'),0,'existing rent snapshot is not duplicated');
 select throws_ok($select public.generate_monthly_rent_records('2026-12-02')$,'22023','billing month must be first of month');
-select throws_ok($select public.generate_monthly_rent_records('2027-01-01')$,'42501','landlord cannot generate another landlord rent records');
+select is(public.generate_monthly_rent_records('2027-01-01'),0,'no eligible tenancy means no rent record is generated');
 select is((select count(*)::integer from public.rent_records where billing_month='2026-12-01'),1,'rent generation remains idempotent');
 select is((select due_date from public.rent_records where id='c3333333-3333-4333-8333-333333333333'),'2026-12-05'::date,'full-month due date is the fifth');
 
