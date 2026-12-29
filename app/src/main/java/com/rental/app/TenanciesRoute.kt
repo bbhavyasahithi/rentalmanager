@@ -135,7 +135,7 @@ internal fun TenanciesRoute(modifier: Modifier = Modifier) {
         TenancyFormDialog(
             tenants = state.tenants.mapNotNull { t -> t.id?.let { it to t.fullName } },
             properties = state.properties.mapNotNull { p -> p.id?.let { it to p.name } },
-            rooms = state.rooms.mapNotNull { r -> r.id?.let { it to r.roomNumber } },
+            rooms = state.rooms.mapNotNull { r -> r.id?.let { Triple(it, r.roomNumber, r.propertyId) } },
             saving = state.isSaving,
             onPropertySelected = vm::loadRooms,
             onDismiss = { if (!state.isSaving) showAdd = false },
@@ -166,7 +166,7 @@ internal fun TenanciesRoute(modifier: Modifier = Modifier) {
 private fun TenancyFormDialog(
     tenants: List<Pair<String, String>>,
     properties: List<Pair<String, String>>,
-    rooms: List<Pair<String, String>>,
+    rooms: List<Triple<String, String, String>>,
     saving: Boolean,
     onPropertySelected: (String) -> Unit,
     onDismiss: () -> Unit,
@@ -190,7 +190,7 @@ private fun TenancyFormDialog(
                     roomId = ""
                     onPropertySelected(it)
                 }
-                ChoiceField("Room", rooms, roomId, !saving && propertyId.isNotBlank()) { roomId = it }
+                ChoiceField("Room", rooms.filter { it.third == propertyId }.map { it.first to it.second }, roomId, !saving && propertyId.isNotBlank()) { roomId = it }
                 OutlinedTextField(
                     value = startDate, onValueChange = { startDate = it },
                     label = { Text("Move-in date (YYYY-MM-DD)") },

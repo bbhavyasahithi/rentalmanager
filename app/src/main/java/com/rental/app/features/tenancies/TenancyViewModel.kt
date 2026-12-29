@@ -37,6 +37,43 @@ data class TenancyFormValues(
     val monthlyRent: String
 )
 
+enum class RoomOccupancyStatus { OCCUPIED, SCHEDULED, VACANT }
+
+data class RoomOccupancy(
+    val room: RoomDto,
+    val status: RoomOccupancyStatus,
+    val tenancy: TenancyDto? = null
+)
+
+object RoomOccupancyCalculator {
+    fun calculate(
+        rooms: List<RoomDto>,
+        tenancies: List<TenancyDto>,
+        today: LocalDate = LocalDate.now()
+    ): List<RoomOccupancy> = rooms.map { room ->
+        val roomTenancies = tenancies.filter { it.roomId == room.id }
+        val active = roomTenancies
+            .filter { tenancy ->
+                val start = runCatching { LocalDate.parse(tenancy.startDate) }.getOrNull()
+                val end = tenancy.endDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                start != null && !start.isAfter(today) && (end == null || !end.isBefore(today))
+            }
+            .maxByOrNull { it.startDate }
+        val scheduled = roomTenancies
+            .filter { tenancy ->
+                val start = runCatching { LocalDate.parse(tenancy.startDate) }.getOrNull()
+                start != null && start.isAfter(today)
+            }
+            .minByOrNull { it.startDate }
+
+        when {
+            active != null -> RoomOccupancy(room, RoomOccupancyStatus.OCCUPIED, active)
+            scheduled != null -> RoomOccupancy(room, RoomOccupancyStatus.SCHEDULED, scheduled)
+            else -> RoomOccupancy(room, RoomOccupancyStatus.VACANT)
+        }
+    }
+}
+
 object TenancyInputValidator {
     fun validate(input: TenancyFormValues, today: LocalDate = LocalDate.now()): String? {
         if (input.tenantId.isBlank()) return "Select a tenant."
@@ -69,8 +106,17 @@ class TenancyViewModel(private val repository: TenancyRepository) : ViewModel() 
                 val tenants = repository.getTenants()
                 val properties = repository.getProperties()
                 val tenancies = repository.getTenancies()
+                val rooms = properties.flatMap { property ->
+                    property.id?.let { repository.getRooms(it) }.orEmpty()
+                }
                 _state.update {
-                    it.copy(tenants = tenants, properties = properties, tenancies = tenancies, isLoading = false)
+                    it.copy(
+                        tenants = tenants,
+                        properties = properties,
+                        tenancies = tenancies,
+                        rooms = rooms,
+                        isLoading = false
+                    )
                 }
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
@@ -83,7 +129,9 @@ class TenancyViewModel(private val repository: TenancyRepository) : ViewModel() 
         viewModelScope.launch {
             try {
                 val rooms = repository.getRooms(propertyId)
-                _state.update { it.copy(rooms = rooms) }
+                _state.update { current ->
+                    current.copy(rooms = current.rooms.filterNot { it.propertyId == propertyId } + rooms)
+                }
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
                 _state.update { it.copy(errorMessage = friendlyMessage(failure)) }
@@ -135,6 +183,10 @@ class TenancyViewModel(private val repository: TenancyRepository) : ViewModel() 
         val start = runCatching { LocalDate.parse(tenancy.startDate) }.getOrNull()
         if (date == null || start == null || date.isBefore(start)) {
             _state.update { it.copy(errorMessage = "Enter a valid move-out date on or after the move-in date.") }
+            return
+        }
+        if (tenancy.endDate != null) {
+            _state.update { it.copy(errorMessage = "A move-out date is already recorded for this tenancy.") }
             return
         }
         if (_state.value.isSaving) return
