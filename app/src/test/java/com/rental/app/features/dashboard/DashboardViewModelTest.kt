@@ -164,6 +164,44 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun reloadResetsPropertyFilterWhenSelectedPropertyIsNoLongerOwnedOrAvailable() = runTest(dispatcher) {
+        val properties = mutableListOf(property("property-a"), property("property-b"))
+        val propertyRepository = object : PropertyRepository {
+            override suspend fun getProperties() = properties.toList()
+            override suspend fun addProperty(
+                requestId: String, name: String, fullAddress: String,
+                city: String, state: String, pinCode: String, description: String?
+            ): PropertyDto = error("Not used in this test")
+            override suspend fun updateProperty(property: PropertyDto): PropertyDto =
+                error("Not used in this test")
+            override suspend fun getRooms(propertyId: String): List<RoomDto> =
+                error("Not used in this test")
+            override suspend fun addRoom(
+                requestId: String, propertyId: String, roomNumber: String, floor: String?
+            ): RoomDto = error("Not used in this test")
+            override suspend fun updateRoom(room: RoomDto): RoomDto =
+                error("Not used in this test")
+        }
+        val dashboardRepository = FakeDashboardRepository()
+        val viewModel = DashboardViewModel(dashboardRepository, propertyRepository)
+
+        viewModel.load()
+        advanceUntilIdle()
+        viewModel.selectProperty("property-b")
+        advanceUntilIdle()
+        val retainedMonth = viewModel.state.value.month
+
+        properties.removeAll { it.id == "property-b" }
+        viewModel.load()
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.selectedPropertyId)
+        assertEquals(retainedMonth, viewModel.state.value.month)
+        assertEquals(retainedMonth to null, dashboardRepository.requests.last())
+        assertEquals(3, dashboardRepository.requests.size)
+    }
+
+    @Test
     fun slowerEarlierRequestCannotOverwriteNewerMonthSelection() = runTest(dispatcher) {
         val firstRequest = CompletableDeferred<DashboardSummaryDto>()
         val dashboardRepository = object : DashboardRepository {
