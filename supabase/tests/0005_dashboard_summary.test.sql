@@ -1,6 +1,6 @@
 -- M5 dashboard aggregates, property scope, reversals and landlord isolation.
 begin;
-select plan(30);
+select plan(33);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m5-a@example.test','',now(),now(),now()),
@@ -17,9 +17,13 @@ insert into public.tenants (id,landlord_id,full_name,phone) values
 ('a5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','M5 Tenant','9876543215');
 insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start_date,monthly_rent) values
 ('b5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555555',current_date - 1,12000);
+insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start_date,monthly_rent) values
+('b5555555-5555-4555-8555-555555555556','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555556',current_date - 2,6000);
 
 insert into public.rent_records (id,landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values
 ('c5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','b5555555-5555-4555-8555-555555555555',date_trunc('month',current_date)::date,date_trunc('month',current_date)::date,(date_trunc('month',current_date) + interval '1 month - 1 day')::date,12000,current_date - 1);
+insert into public.rent_records (id,landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values
+('c5555555-5555-4555-8555-555555555556','75555555-5555-4555-8555-555555555555','b5555555-5555-4555-8555-555555555556',date_trunc('month',current_date)::date,date_trunc('month',current_date)::date,(date_trunc('month',current_date) + interval '1 month - 1 day')::date,6000,current_date - 2);
 
 set local role authenticated;
 set local request.jwt.claim.sub = '75555555-5555-4555-8555-555555555555';
@@ -36,15 +40,18 @@ select lives_ok($$select public.reverse_rent_payment((select id from public.paym
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'expected')::numeric,12000::numeric,'expected rent is based on selected billing month');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'collected')::numeric,2000::numeric,'reversed payment is excluded from collected total');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'outstanding')::numeric,10000::numeric,'outstanding is derived after reversal');
-select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),1,'outstanding list is at rent-record level');
+select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),2,'same tenant has separate outstanding rows for separate tenancy periods');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'propertyCount')::integer,1,'owned property filter is accepted');
-select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'expected')::numeric,12000::numeric,'property filter scopes rent totals');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'expected')::numeric,18000::numeric,'property filter scopes rent totals');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'tenantName','M5 Tenant','outstanding row includes tenant identity for drill-down');
+select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'roomNumber','502','older due date is ordered before later due date');
+select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->1->>'roomNumber','501','same tenant and month retain a separate second tenancy row');
+select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'status','Overdue','unpaid outstanding tenancy is marked overdue');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'status','Partially paid · Overdue','past-due partially paid balance is marked partially paid and overdue');
 select lives_ok($select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',10000,current_date,'d5555555-5555-4555-8555-555555555557',null,null)$,'remaining balance payment completes the rent record');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'collected')::numeric,12000::numeric,'fully paid record contributes all valid payments to collected');
-select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'outstanding')::numeric,0::numeric,'fully paid record has zero outstanding');
-select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),0,'fully paid record is excluded from outstanding list');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'outstanding')::numeric,6000::numeric,'only the second tenancy remains outstanding after first is paid');
+select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),1,'fully paid record is excluded while unpaid tenancy remains');
 select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$$,'22023','billing month must be the first day');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'expected')::numeric,0::numeric,'empty billing month has zero expected rent');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'collected')::numeric,0::numeric,'empty billing month has zero collected rent');
