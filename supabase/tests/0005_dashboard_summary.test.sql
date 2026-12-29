@@ -1,6 +1,6 @@
 -- M5 dashboard aggregates, property scope, reversals and landlord isolation.
 begin;
-select plan(12);
+select plan(14);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m5-a@example.test','',now(),now(),now()),
