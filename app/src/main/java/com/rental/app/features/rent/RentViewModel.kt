@@ -151,6 +151,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
  fun reversalReason(paymentId: String): String? = _state.value.reversals.firstOrNull { it.paymentId == paymentId }?.reason
  fun summaries(): List<RentRecordSummary> =
   RentBalanceCalculator.summarize(_state.value.records, _state.value.payments, _state.value.reversals)
+   .filter { it.record.billingMonth.take(7) == _state.value.month.take(7) }
 
  fun paymentsFor(recordId: String): List<PaymentDto> =
   _state.value.payments.filter { it.rentRecordId == recordId }.sortedByDescending { it.paymentDate }
