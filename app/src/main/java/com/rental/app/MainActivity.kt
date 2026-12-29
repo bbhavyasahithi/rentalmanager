@@ -101,7 +101,12 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                     Column {
                         Text("RentalManager", fontWeight = FontWeight.Bold)
                         Text(
-                            signOutError ?: if (selectedTab == 1) "Manage your properties" else "Your rental overview",
+                            signOutError ?: when (selectedTab) {
+                                1 -> "Manage your properties"
+                                2 -> "Manage tenant details"
+                                3 -> "Rent and payments"
+                                else -> "Your rental overview"
+                            },
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -134,6 +139,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
         when (selectedTab) {
             0 -> DashboardScreen(Modifier.padding(innerPadding))
             1 -> PropertiesRoute(Modifier.padding(innerPadding))
+            2 -> TenantsRoute(Modifier.padding(innerPadding))
             else -> PlaceholderScreen(
                 title = destinations[selectedTab].label,
                 modifier = Modifier.padding(innerPadding)
