@@ -30,13 +30,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.rental.app.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.SessionStatus
 import io.github.jan.supabase.auth.providers.Email
 import kotlinx.coroutines.launch
 
 @Composable
 internal fun AuthGate() {
     var client by remember { mutableStateOf<SupabaseClient?>(null) }
+    val scope = rememberCoroutineScope()
     var initializing by remember { mutableStateOf(true) }
     var authenticated by remember { mutableStateOf(false) }
     var configurationError by remember { mutableStateOf<String?>(null) }
@@ -45,22 +45,9 @@ internal fun AuthGate() {
         val result = SupabaseClientProvider.get()
         result.onSuccess { configuredClient ->
             client = configuredClient
-            configuredClient.auth.sessionStatus.collect { status ->
-                when (status) {
-                    SessionStatus.Initializing -> initializing = true
-                    is SessionStatus.Authenticated -> {
-                        authenticated = true
-                        initializing = false
-                    }
-                    is SessionStatus.NotAuthenticated -> {
-                        authenticated = false
-                        initializing = false
-                    }
-                    is SessionStatus.RefreshFailure -> {
-                        authenticated = false
-                        initializing = false
-                    }
-                }
+            configuredClient.auth.sessionStatus.collect {
+                authenticated = configuredClient.auth.currentSessionOrNull() != null
+                initializing = false
             }
         }.onFailure {
             configurationError = it.message ?: "Backend configuration is missing."
@@ -79,7 +66,7 @@ internal fun AuthGate() {
             onSignOut = {
                 // Sign-out is executed by the AuthGate-owned client.
                 // The sessionStatus flow returns the app to the sign-in screen.
-                kotlinx.coroutines.GlobalScope.launch {
+                scope.launch {
                     runCatching { client?.auth?.signOut() }
                 }
             }
