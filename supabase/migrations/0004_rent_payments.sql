@@ -178,6 +178,7 @@ as $$
 declare
     v_landlord uuid := auth.uid();
     v_payment public.payments%rowtype;
+    v_existing public.payment_reversals%rowtype;
     v_result public.payment_reversals%rowtype;
 begin
     if v_landlord is null then raise exception 'Authentication required' using errcode = '42501'; end if;
@@ -188,6 +189,11 @@ begin
     where id = p_payment_id and landlord_id = v_landlord
     for update;
     if not found then raise exception 'Payment not found' using errcode = 'P0002'; end if;
+
+    -- A retry after a lost response returns the already committed reversal.
+    select * into v_existing from public.payment_reversals
+    where payment_id = p_payment_id and landlord_id = v_landlord;
+    if found then return v_existing; end if;
 
     insert into public.payment_reversals (landlord_id, payment_id, reason)
     values (v_landlord, p_payment_id, btrim(p_reason))
