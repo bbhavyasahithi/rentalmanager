@@ -88,7 +88,7 @@ internal fun RentRoute(
   if (targetRecordId != null) {
    initialLoadStarted = true
    targetNotFound = false
-   detailsFor = targetRecordId
+   detailsFor = null
    detailTenantName = targetTenantName
    detailTenantId = targetTenantId
    detailLocation = targetLocation
