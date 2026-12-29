@@ -56,7 +56,8 @@ internal fun TenantsRoute(
     modifier: Modifier = Modifier,
     viewModelOverride: TenantViewModel? = null,
     targetTenantId: String? = null,
-    onTargetHandled: () -> Unit = {}
+    onTargetHandled: () -> Unit = {},
+    onBackToDashboard: (() -> Unit)? = null
 ) {
     val clientResult = remember { SupabaseClientProvider.get() }
     val vm = viewModelOverride ?: if (clientResult.isSuccess) {
@@ -198,7 +199,14 @@ internal fun TenantsRoute(
             confirmButton = {
                 TextButton(onClick = { selectedTenant = null; editingTenant = tenant }) { Text("Edit details") }
             },
-            dismissButton = { TextButton(onClick = { selectedTenant = null }) { Text("Close") } }
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    onBackToDashboard?.let { returnToDashboard ->
+                        TextButton(onClick = { selectedTenant = null; returnToDashboard() }) { Text("Back to dashboard") }
+                    }
+                    TextButton(onClick = { selectedTenant = null }) { Text("Close") }
+                }
+            }
         )
     }
 }

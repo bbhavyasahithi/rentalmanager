@@ -98,6 +98,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
     var dashboardRentTenancyId by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentTenantId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedTenantTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var openedTenantFromDashboard by rememberSaveable { mutableStateOf(false) }
     var dashboardRentMonth by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardTenantName by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentLocation by rememberSaveable { mutableStateOf<String?>(null) }
@@ -162,7 +163,8 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
             2 -> TenantsRoute(
                 modifier = Modifier.padding(innerPadding),
                 targetTenantId = selectedTenantTargetId,
-                onTargetHandled = { selectedTenantTargetId = null }
+                onTargetHandled = { selectedTenantTargetId = null },
+                onBackToDashboard = if (openedTenantFromDashboard) ({ selectedTab = 0; openedTenantFromDashboard = false }) else null
             )
             3 -> TenanciesRoute(Modifier.padding(innerPadding))
             4 -> RentRoute(
@@ -174,7 +176,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                 targetTenantName = dashboardTenantName,
                 targetLocation = dashboardRentLocation,
                 onBackToDashboard = { selectedTab = 0 },
-                onOpenTenant = { tenantId -> selectedTenantTargetId = tenantId; selectedTab = 2 },
+                onOpenTenant = { tenantId -> selectedTenantTargetId = tenantId; openedTenantFromDashboard = true; selectedTab = 2 },
                 onTargetHandled = { dashboardRentRecordId = null; dashboardRentTenancyId = null; dashboardRentTenantId = null; dashboardRentMonth = null; dashboardTenantName = null; dashboardRentLocation = null }
             )
             else -> DashboardRoute(Modifier.padding(innerPadding))
