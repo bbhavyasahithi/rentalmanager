@@ -41,7 +41,14 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 @Composable
-internal fun RentRoute(modifier: Modifier = Modifier) {
+internal fun RentRoute(
+ modifier: Modifier = Modifier,
+ targetRecordId: String? = null,
+ targetMonth: String? = null,
+ targetTenantName: String? = null,
+ targetLocation: String? = null,
+ onTargetHandled: () -> Unit = {}
+) {
  val clientResult = remember { SupabaseClientProvider.get() }
  if (clientResult.isFailure) {
   Column(modifier.fillMaxSize().padding(24.dp)) {
@@ -136,6 +143,38 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
     }
    }
   }
+ }
+ val detail = summaries.firstOrNull { it.record.id == detailsFor }
+ if (detail != null) {
+  AlertDialog(
+   onDismissRequest = { detailsFor = null },
+   title = { Text("Rent record details") },
+   text = {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+     targetTenantName?.let { Text(it, fontWeight = FontWeight.SemiBold) }
+     targetLocation?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+     Text("Billing month: " + detail.record.billingMonth.take(7))
+     Text("Period: " + detail.record.periodStart + " to " + detail.record.periodEnd)
+     Text("Due date: " + detail.record.dueDate)
+     Text("Rent: " + money(detail.record.rentDue))
+     Text("Paid: " + money(detail.paid))
+     Text("Outstanding: " + money(detail.outstanding), fontWeight = FontWeight.SemiBold)
+     Text("Status: " + detail.status)
+     Text("Payment history", fontWeight = FontWeight.SemiBold)
+     val history = vm.paymentsFor(detail.record.id)
+     if (history.isEmpty()) Text("No payments recorded yet.")
+     history.forEach { payment ->
+      Text(money(payment.amount) + " · " + payment.paymentDate + " · " + (payment.method ?: "Unspecified"))
+      payment.reference?.takeIf { it.isNotBlank() }?.let { Text("Reference: " + it) }
+      if (vm.isReversed(payment.id)) Text("Reversed · " + (vm.reversalReason(payment.id) ?: "No reason"), color = MaterialTheme.colorScheme.error)
+     }
+    }
+   },
+   confirmButton = { TextButton(onClick = { detailsFor = null }) { Text("Close") } },
+   dismissButton = {
+    if (detail.outstanding > 0.009) TextButton(onClick = { detailsFor = null; paymentFor = detail.record.id }) { Text("Record payment") }
+   }
+  )
  }
  val selected = summaries.firstOrNull { it.record.id == paymentFor }
  if (selected != null) {

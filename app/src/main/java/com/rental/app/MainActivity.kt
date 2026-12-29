@@ -94,6 +94,10 @@ private class PropertyUiModel(name: String, address: String, val rooms: Snapshot
 @Composable
 internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Unit = {}) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var dashboardRentRecordId by rememberSaveable { mutableStateOf<String?>(null) }
+    var dashboardRentMonth by rememberSaveable { mutableStateOf<String?>(null) }
+    var dashboardTenantName by rememberSaveable { mutableStateOf<String?>(null) }
+    var dashboardRentLocation by rememberSaveable { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -138,11 +142,27 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         when (selectedTab) {
-            0 -> DashboardRoute(Modifier.padding(innerPadding))
+            0 -> DashboardRoute(
+                modifier = Modifier.padding(innerPadding),
+                onOpenRentRecord = { recordId, month, tenantName, location ->
+                    dashboardRentRecordId = recordId
+                    dashboardRentMonth = month
+                    dashboardTenantName = tenantName
+                    dashboardRentLocation = location
+                    selectedTab = 4
+                }
+            )
             1 -> PropertiesRoute(Modifier.padding(innerPadding))
             2 -> TenantsRoute(Modifier.padding(innerPadding))
             3 -> TenanciesRoute(Modifier.padding(innerPadding))
-            4 -> RentRoute(Modifier.padding(innerPadding))
+            4 -> RentRoute(
+                modifier = Modifier.padding(innerPadding),
+                targetRecordId = dashboardRentRecordId,
+                targetMonth = dashboardRentMonth,
+                targetTenantName = dashboardTenantName,
+                targetLocation = dashboardRentLocation,
+                onTargetHandled = { dashboardRentRecordId = null; dashboardRentMonth = null; dashboardTenantName = null; dashboardRentLocation = null }
+            )
             else -> DashboardRoute(Modifier.padding(innerPadding))
         }
     }

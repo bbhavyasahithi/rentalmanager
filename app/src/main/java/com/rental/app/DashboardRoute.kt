@@ -39,7 +39,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-internal fun DashboardRoute(modifier: Modifier = Modifier) {
+internal fun DashboardRoute(
+    modifier: Modifier = Modifier,
+    onOpenRentRecord: (recordId: String, month: String, tenantName: String, location: String) -> Unit = { _, _, _, _ -> }
+) {
     val clientResult = remember { SupabaseClientProvider.get() }
     if (clientResult.isFailure) {
         Column(modifier.fillMaxSize().padding(24.dp)) {
@@ -131,7 +134,11 @@ internal fun DashboardRoute(modifier: Modifier = Modifier) {
                 }
             }
             items(summary.outstandingItems, key = { it.rentRecordId }) { item ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onOpenRentRecord(item.rentRecordId, item.billingMonth, item.tenantName, item.propertyName + " · Room " + item.roomNumber) },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(item.tenantName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(item.propertyName + " · Room " + item.roomNumber)
@@ -139,6 +146,7 @@ internal fun DashboardRoute(modifier: Modifier = Modifier) {
                         Text("Rent " + dashboardMoney(item.rentDue) + " · Paid " + dashboardMoney(item.paid))
                         Text("Outstanding " + dashboardMoney(item.outstanding), fontWeight = FontWeight.SemiBold)
                         Text(item.status, color = if (item.status.contains("Overdue")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                        Text("View rent record and payment history →", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
