@@ -93,7 +93,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
   }
  }
  fun recordPayment(recordId: String, amountText: String, date: String, method: String, reference: String, idempotencyKey: String) {
-  if (paymentMutationInProgress) return
+  if (paymentMutationInProgress || _state.value.savingPayment || _state.value.reversingPayment) return
   val amount = amountText.trim().toBigDecimalOrNull()
   if (amount == null || amount <= java.math.BigDecimal.ZERO || amount.scale().coerceAtLeast(0) > 2) {
    _state.update { it.copy(paymentError = "Enter a positive amount with up to 2 decimal places.") }; return
@@ -122,7 +122,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
   }
  }
  fun reversePayment(paymentId: String, reason: String) {
-  if (paymentMutationInProgress) return
+  if (paymentMutationInProgress || _state.value.savingPayment || _state.value.reversingPayment) return
   val cleanReason = reason.trim()
   if (cleanReason.isBlank()) {
    _state.update { it.copy(reversalError = "Enter a reason for reversing this payment.") }
