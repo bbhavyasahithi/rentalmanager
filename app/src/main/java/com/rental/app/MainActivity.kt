@@ -162,6 +162,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                 targetMonth = dashboardRentMonth,
                 targetTenantName = dashboardTenantName,
                 targetLocation = dashboardRentLocation,
+                onBackToDashboard = { selectedTab = 0 },
                 onTargetHandled = { dashboardRentRecordId = null; dashboardRentMonth = null; dashboardTenantName = null; dashboardRentLocation = null }
             )
             else -> DashboardRoute(Modifier.padding(innerPadding))
