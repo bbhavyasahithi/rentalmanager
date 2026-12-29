@@ -62,7 +62,15 @@ jobs:
       - name: Run local unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
 
-      - name: Run Compose UI tests on Android emulator
+      - name: Build debug APK
+        run: gradle --no-daemon :app:assembleDebug
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run Compose and Maestro tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -70,10 +78,10 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          script: gradle --no-daemon :app:connectedDebugAndroidTest
-
-      - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+          script: |
+            gradle --no-daemon :app:connectedDebugAndroidTest
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            maestro test .maestro
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
