@@ -35,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rental.app.data.remote.SupabaseClientProvider
 import com.rental.app.data.repository.SupabaseRentRepository
 import com.rental.app.features.rent.RentViewModel
+import com.rental.app.features.dashboard.matchesDashboardRentTarget
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -96,7 +97,7 @@ internal fun RentRoute(
  LaunchedEffect(state.records, targetRecordId, state.loading, state.error, state.month) {
   if (targetRecordId != null && !state.loading && state.error == null && state.month.take(7) == (targetMonth ?: state.month).take(7)) {
    val target = state.records.firstOrNull { it.id == targetRecordId }
-   if (target != null && (targetTenancyId == null || target.tenancyId == targetTenancyId)) {
+   if (matchesDashboardRentTarget(target, targetRecordId, targetTenancyId)) {
     detailsFor = targetRecordId
    } else {
     targetNotFound = true
