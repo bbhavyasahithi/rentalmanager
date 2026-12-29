@@ -7,20 +7,27 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -28,6 +35,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rental.app.data.remote.SupabaseClientProvider
 import com.rental.app.data.repository.SupabaseRentRepository
 import com.rental.app.features.rent.RentViewModel
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -49,12 +57,21 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
   }
  })
  val state by vm.state.collectAsState()
+ var paymentFor by remember { mutableStateOf<String?>(null) }
+ var amount by remember { mutableStateOf("") }
+ var paymentDate by remember { mutableStateOf(LocalDate.now().toString()) }
+ var method by remember { mutableStateOf("Cash") }
+ var reference by remember { mutableStateOf("") }
  LaunchedEffect(Unit) { vm.load() }
  val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
+ val summaries = vm.summaries()
+ val expected = summaries.sumOf { it.record.rentDue }
+ val collected = summaries.sumOf { it.paid }
+ val outstanding = summaries.sumOf { it.outstanding }
  LazyColumn(modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
   item {
    Text("Rent & payments", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-   Text("Generate and review monthly rent records.")
+   Text("Monthly rent, partial collections and outstanding balances.")
   }
   item {
    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -64,26 +81,77 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
       Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())), fontWeight = FontWeight.SemiBold)
       OutlinedButton(onClick = { vm.shiftMonth(1) }) { Text("Next") }
      }
-     Button(onClick = vm::generate, enabled = !state.generating && !state.loading) {
-      Text(if (state.generating) "Generating…" else "Generate rent records")
+     Button(onClick = vm::generate, enabled = !state.generating && !state.loading) { Text(if (state.generating) "Generating…" else "Generate rent records") }
+    }
+   }
+  }
+  item {
+   Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    MetricCard("Expected", expected, Modifier.weight(1f))
+    MetricCard("Collected", collected, Modifier.weight(1f))
+    MetricCard("Outstanding", outstanding, Modifier.weight(1f))
+   }
+  }
+  if (state.loading || state.generating || state.savingPayment) item { CircularProgressIndicator() }
+  state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error); OutlinedButton(onClick = { vm.load() }) { Text("Refresh") } } }
+  state.message?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
+  if (!state.loading && summaries.isEmpty() && state.error == null) item { Text("No rent records for this month. Generate records for eligible tenancies.") }
+  items(summaries, key = { it.record.id }) { summary ->
+   Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+     Text("Rent due " + summary.record.dueDate, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+     Text("Period: " + summary.record.periodStart + " to " + summary.record.periodEnd)
+     Text("Rent: " + money(summary.record.rentDue))
+     Text("Paid: " + money(summary.paid))
+     Text("Outstanding: " + money(summary.outstanding), fontWeight = FontWeight.SemiBold)
+     Text(summary.status, color = if (summary.status.contains("Overdue")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+     if (summary.outstanding > 0.009) {
+      OutlinedButton(onClick = {
+       paymentFor = summary.record.id
+       amount = String.format(Locale.US, "%.2f", summary.outstanding)
+       paymentDate = LocalDate.now().toString()
+       method = "Cash"
+       reference = ""
+      }) { Text("Record payment") }
+     }
+     val history = vm.paymentsFor(summary.record.id)
+     if (history.isNotEmpty()) {
+      Text("Payment history", fontWeight = FontWeight.SemiBold)
+      history.forEach { payment ->
+       Text("Rs " + String.format(Locale.getDefault(), "%.2f", payment.amount) + " · " + payment.paymentDate + " · " + (payment.method ?: "Unspecified"))
+       if (!payment.reference.isNullOrBlank()) Text("Reference: " + payment.reference)
+      }
      }
     }
    }
   }
-  if (state.loading || state.generating) item { CircularProgressIndicator() }
-  state.error?.let { item { Text(it, color = MaterialTheme.colorScheme.error); OutlinedButton(onClick = { vm.load() }) { Text("Try again") } } }
-  state.message?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
-  if (!state.loading && state.records.isEmpty() && state.error == null) {
-   item { Text("No rent records for this month. Generate records for eligible tenancies.") }
-  }
-  items(state.records, key = { it.id }) { record ->
-   Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-     Text("Rent due " + record.dueDate, fontWeight = FontWeight.SemiBold)
-     Text("Billing period: " + record.periodStart + " to " + record.periodEnd)
-     Text("Amount due: ₹" + String.format(Locale.getDefault(), "%.2f", record.rentDue))
+ }
+ val selected = summaries.firstOrNull { it.record.id == paymentFor }
+ if (selected != null) {
+  AlertDialog(
+   onDismissRequest = { if (!state.savingPayment) paymentFor = null },
+   title = { Text("Record rent payment") },
+   text = {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+     Text("Outstanding: " + money(selected.outstanding))
+     OutlinedTextField(amount, { amount = it }, label = { Text("Amount (Rs)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
+     OutlinedTextField(paymentDate, { paymentDate = it }, label = { Text("Payment date (YYYY-MM-DD)") }, singleLine = true)
+     OutlinedTextField(method, { method = it }, label = { Text("Method (Cash, UPI, Bank)") }, singleLine = true)
+     OutlinedTextField(reference, { reference = it }, label = { Text("Reference (optional)") }, singleLine = true)
     }
-   }
+   },
+   confirmButton = { Button(enabled = !state.savingPayment, onClick = { vm.recordPayment(selected.record.id, amount, paymentDate, method, reference); paymentFor = null }) { Text("Save payment") } },
+   dismissButton = { TextButton(onClick = { paymentFor = null }, enabled = !state.savingPayment) { Text("Cancel") } }
+  )
+ }
+}
+@Composable
+private fun MetricCard(label: String, value: Double, modifier: Modifier = Modifier) {
+ Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+  Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+   Text(label, style = MaterialTheme.typography.labelMedium)
+   Text(money(value), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
   }
  }
 }
+private fun money(value: Double) = "Rs " + String.format(Locale.getDefault(), "%.2f", value)

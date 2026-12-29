@@ -119,7 +119,7 @@ create or replace function public.record_rent_payment(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
     v_landlord uuid := auth.uid();
     v_rent public.rent_records%rowtype;
@@ -185,7 +185,7 @@ create or replace function public.reverse_rent_payment(
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
     v_landlord uuid := auth.uid();
     v_payment public.payments%rowtype;
