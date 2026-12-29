@@ -1,0 +1,170 @@
+package com.rental.app.features.tenancies
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.rental.app.data.model.PropertyDto
+import com.rental.app.data.model.RoomDto
+import com.rental.app.data.model.TenantDto
+import com.rental.app.data.model.TenancyDto
+import com.rental.app.data.repository.TenancyRepository
+import java.time.LocalDate
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class TenancyUiState(
+    val tenants: List<TenantDto> = emptyList(),
+    val properties: List<PropertyDto> = emptyList(),
+    val rooms: List<RoomDto> = emptyList(),
+    val tenancies: List<TenancyDto> = emptyList(),
+    val isLoading: Boolean = false,
+    val isSaving: Boolean = false,
+    val errorMessage: String? = null,
+    val successMessage: String? = null,
+    val saveSuccessCount: Int = 0
+)
+
+data class TenancyFormValues(
+    val tenantId: String,
+    val propertyId: String,
+    val roomId: String,
+    val startDate: String,
+    val endDate: String,
+    val monthlyRent: String
+)
+
+object TenancyInputValidator {
+    fun validate(input: TenancyFormValues, today: LocalDate = LocalDate.now()): String? {
+        if (input.tenantId.isBlank()) return "Select a tenant."
+        if (input.propertyId.isBlank()) return "Select a property."
+        if (input.roomId.isBlank()) return "Select a room."
+        val start = runCatching { LocalDate.parse(input.startDate.trim()) }.getOrNull()
+            ?: return "Enter a valid move-in date (YYYY-MM-DD)."
+        val end = input.endDate.trim().takeIf { it.isNotEmpty() }?.let {
+            runCatching { LocalDate.parse(it) }.getOrNull()
+                ?: return "Enter a valid move-out date (YYYY-MM-DD)."
+        }
+        if (end != null && end.isBefore(start)) return "Move-out date cannot be before move-in date."
+        val rent = input.monthlyRent.trim().toBigDecimalOrNull()
+            ?: return "Enter a valid monthly rent."
+        if (rent <= java.math.BigDecimal.ZERO) return "Monthly rent must be greater than zero."
+        if (rent.scale() > 2) return "Monthly rent can have at most two decimal places."
+        return null
+    }
+}
+
+class TenancyViewModel(private val repository: TenancyRepository) : ViewModel() {
+    private val pendingRequests = mutableMapOf<String, String>()
+    private val _state = MutableStateFlow(TenancyUiState())
+    val state: StateFlow<TenancyUiState> = _state.asStateFlow()
+
+    fun load() {
+        viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null) }
+            try {
+                val tenants = repository.getTenants()
+                val properties = repository.getProperties()
+                val tenancies = repository.getTenancies()
+                _state.update {
+                    it.copy(tenants = tenants, properties = properties, tenancies = tenancies, isLoading = false)
+                }
+            } catch (failure: Throwable) {
+                if (failure is CancellationException) throw failure
+                _state.update { it.copy(isLoading = false, errorMessage = friendlyMessage(failure)) }
+            }
+        }
+    }
+
+    fun loadRooms(propertyId: String) {
+        viewModelScope.launch {
+            try {
+                val rooms = repository.getRooms(propertyId)
+                _state.update { it.copy(rooms = rooms) }
+            } catch (failure: Throwable) {
+                if (failure is CancellationException) throw failure
+                _state.update { it.copy(errorMessage = friendlyMessage(failure)) }
+            }
+        }
+    }
+
+    fun addTenancy(input: TenancyFormValues) {
+        val error = TenancyInputValidator.validate(input)
+        if (error != null) {
+            _state.update { it.copy(errorMessage = error) }
+            return
+        }
+        if (_state.value.isSaving) return
+        val start = LocalDate.parse(input.startDate.trim())
+        val end = input.endDate.trim().ifBlank { null }
+        val key = listOf(input.tenantId, input.propertyId, input.roomId, start.toString(), end.orEmpty(), input.monthlyRent.trim()).joinToString("|")
+        val requestId = pendingRequests.getOrPut(key) { UUID.randomUUID().toString() }
+        viewModelScope.launch {
+            _state.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
+            try {
+                val tenancy = repository.addTenancy(
+                    requestId, input.tenantId, input.propertyId, input.roomId,
+                    start.toString(), end,
+                    input.monthlyRent.trim().toBigDecimal().toDouble()
+                )
+                pendingRequests.remove(key)
+                _state.update {
+                    it.copy(
+                        tenancies = (it.tenancies.filterNot { item -> item.id == tenancy.id } + tenancy)
+                            .sortedByDescending { item -> item.startDate },
+                        isSaving = false,
+                        successMessage = "Tenancy created successfully.",
+                        saveSuccessCount = it.saveSuccessCount + 1
+                    )
+                }
+            } catch (failure: Throwable) {
+                if (failure is CancellationException) throw failure
+                val message = if (failure.message.orEmpty().contains("23P01")) {
+                    "This room is already assigned during those dates. Choose another room or date range."
+                } else friendlyMessage(failure)
+                _state.update { it.copy(isSaving = false, errorMessage = message) }
+            }
+        }
+    }
+
+    fun moveOut(tenancy: TenancyDto, endDate: String) {
+        val date = runCatching { LocalDate.parse(endDate.trim()) }.getOrNull()
+        val start = runCatching { LocalDate.parse(tenancy.startDate) }.getOrNull()
+        if (date == null || start == null || date.isBefore(start)) {
+            _state.update { it.copy(errorMessage = "Enter a valid move-out date on or after the move-in date.") }
+            return
+        }
+        if (_state.value.isSaving) return
+        viewModelScope.launch {
+            _state.update { it.copy(isSaving = true, errorMessage = null) }
+            try {
+                val updated = repository.updateEndDate(tenancy.id ?: error("Tenancy ID missing"), date.toString())
+                _state.update { current ->
+                    current.copy(
+                        tenancies = current.tenancies.map { if (it.id == updated.id) updated else it },
+                        isSaving = false,
+                        successMessage = "Move-out date saved.",
+                        saveSuccessCount = current.saveSuccessCount + 1
+                    )
+                }
+            } catch (failure: Throwable) {
+                if (failure is CancellationException) throw failure
+                _state.update { it.copy(isSaving = false, errorMessage = friendlyMessage(failure)) }
+            }
+        }
+    }
+
+    private fun friendlyMessage(failure: Throwable): String {
+        val message = failure.message.orEmpty()
+        return when {
+            failure is java.io.IOException -> "Connection problem. Check your internet and try again."
+            message.contains("23P01") -> "This room is already assigned during those dates."
+            message.contains("23503") -> "The selected tenant, property or room is no longer available. Refresh and try again."
+            message.contains("42501") -> "You don't have permission to change this tenancy."
+            else -> "We couldn't complete that tenancy action. Please try again."
+        }
+    }
+}
