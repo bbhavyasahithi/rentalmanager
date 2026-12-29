@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.rental.app.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.providers.Email
+import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
 
 @Composable
@@ -50,10 +51,22 @@ internal fun AuthGate() {
         }
         client = configuredClient
         configuredClient.auth.sessionStatus.collect { status ->
-            // Keep the splash state while the SDK restores its persisted session.
-            if (status::class.simpleName != "Initializing") {
-                authenticated = configuredClient.auth.currentSessionOrNull() != null
-                initializing = false
+            when (status) {
+                SessionStatus.LoadingFromStorage -> initializing = true
+                SessionStatus.NetworkError -> {
+                    authenticated = false
+                    initializing = false
+                    configurationError = "We couldn't check your saved session. Check your internet connection and reopen the app."
+                }
+                SessionStatus.NotAuthenticated -> {
+                    authenticated = false
+                    initializing = false
+                }
+                is SessionStatus.Authenticated -> {
+                    authenticated = true
+                    initializing = false
+                    configurationError = null
+                }
             }
         }
     }
@@ -66,11 +79,15 @@ internal fun AuthGate() {
             }
         }
         authenticated && client != null -> RentalManagerApp(
+            signOutError = configurationError,
             onSignOut = {
                 // Sign-out is executed by the AuthGate-owned client.
                 // The sessionStatus flow returns the app to the sign-in screen.
                 scope.launch {
                     runCatching { client?.auth?.signOut() }
+                        .onFailure {
+                            configurationError = "Sign-out failed. Your session is still active. Please try again."
+                        }
                 }
             }
         )
@@ -89,8 +106,8 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(configurationError) }
     val scope = rememberCoroutineScope()
-    val validEmail = email.trim().matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"))
-    val validPassword = password.length >= 8
+    val validEmail = AuthInputValidator.isValidEmail(email)
+    val validPassword = AuthInputValidator.isValidPassword(password)
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(

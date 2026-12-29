@@ -91,7 +91,7 @@ private class PropertyUiModel(name: String, address: String, val rooms: Snapshot
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun RentalManagerApp(onSignOut: () -> Unit = {}) {
+internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Unit = {}) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
     Scaffold(
@@ -101,7 +101,7 @@ internal fun RentalManagerApp(onSignOut: () -> Unit = {}) {
                     Column {
                         Text("RentalManager", fontWeight = FontWeight.Bold)
                         Text(
-                            if (selectedTab == 1) "Manage your properties" else "Your rental overview",
+                            signOutError ?: if (selectedTab == 1) "Manage your properties" else "Your rental overview",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
