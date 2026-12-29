@@ -86,12 +86,13 @@ class PropertyViewModel(
 
     fun loadRooms(propertyId: String) {
         viewModelScope.launch {
+            _state.update { it.copy(isLoading = true, errorMessage = null) }
             runCatching { repository.getRooms(propertyId) }
                 .onSuccess { rooms ->
-                    _state.update { it.copy(roomsByProperty = it.roomsByProperty + (propertyId to rooms)) }
+                    _state.update { it.copy(roomsByProperty = it.roomsByProperty + (propertyId to rooms), isLoading = false) }
                 }
                 .onFailure { failure ->
-                    _state.update { it.copy(errorMessage = friendlyMessage(failure)) }
+                    _state.update { it.copy(isLoading = false, errorMessage = friendlyMessage(failure)) }
                 }
         }
     }

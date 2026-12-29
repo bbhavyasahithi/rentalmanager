@@ -1,0 +1,128 @@
+package com.rental.app.features.properties
+
+import com.rental.app.data.model.PropertyDto
+import com.rental.app.data.model.RoomDto
+import com.rental.app.data.repository.PropertyRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.TestDispatcher
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class PropertyViewModelTest {
+    private val dispatcher: TestDispatcher = StandardTestDispatcher()
+    private lateinit var repository: FakePropertyRepository
+    private lateinit var viewModel: PropertyViewModel
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        repository = FakePropertyRepository()
+        viewModel = PropertyViewModel(repository)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun loadProperties_populatesState() {
+        repository.properties += property("p1")
+        viewModel.loadProperties()
+        runCurrent()
+        assertEquals(listOf("p1"), viewModel.state.value.properties.map { it.id })
+        assertFalse(viewModel.state.value.isLoading)
+        assertNull(viewModel.state.value.errorMessage)
+    }
+
+    @Test
+    fun addProperty_persistsAndAppendsCreatedProperty() {
+        viewModel.addProperty("Home", "12 Main Road", "Hyderabad", "Telangana", "500001", "Near park")
+        runCurrent()
+        assertEquals(1, repository.addPropertyCalls)
+        assertEquals("Home", viewModel.state.value.properties.single().name)
+        assertFalse(viewModel.state.value.isSaving)
+    }
+
+    @Test
+    fun addProperty_rejectsInvalidPinWithoutCallingRepository() {
+        viewModel.addProperty("Home", "12 Main Road", "Hyderabad", "Telangana", "01234")
+        assertEquals(0, repository.addPropertyCalls)
+        assertEquals("Enter all required property details and a valid six-digit PIN code.", viewModel.state.value.errorMessage)
+    }
+
+    @Test
+    fun addRoom_addsRoomToSelectedPropertyState() {
+        viewModel.addRoom("p1", "A-101", "First")
+        runCurrent()
+        assertEquals("A-101", viewModel.state.value.roomsByProperty["p1"]?.single()?.roomNumber)
+        assertFalse(viewModel.state.value.isSaving)
+    }
+
+    @Test
+    fun updateProperty_replacesMatchingProperty() {
+        repository.properties += property("p1")
+        viewModel.loadProperties()
+        runCurrent()
+        viewModel.updateProperty(property("p1").copy(name = "Updated"))
+        runCurrent()
+        assertEquals("Updated", viewModel.state.value.properties.single().name)
+    }
+
+    @Test
+    fun repositoryFailure_exposesFriendlyMessageAndStopsLoading() {
+        repository.failReads = true
+        viewModel.loadProperties()
+        runCurrent()
+        assertEquals("We couldn't save or load this information. Please try again.", viewModel.state.value.errorMessage)
+        assertFalse(viewModel.state.value.isLoading)
+    }
+
+    private fun property(id: String) = PropertyDto(
+        id = id, landlordId = "landlord-1", name = "Home",
+        fullAddress = "12 Main Road", city = "Hyderabad",
+        state = "Telangana", pinCode = "500001"
+    )
+}
+
+private class FakePropertyRepository : PropertyRepository {
+    val properties = mutableListOf<PropertyDto>()
+    var addPropertyCalls = 0
+    var failReads = false
+
+    override suspend fun getProperties(): List<PropertyDto> {
+        if (failReads) error("internal backend details")
+        return properties.toList()
+    }
+
+    override suspend fun addProperty(name: String, fullAddress: String, city: String, state: String, pinCode: String, description: String?): PropertyDto {
+        addPropertyCalls++
+        return PropertyDto(
+            id = "p-new", landlordId = "landlord-1", name = name,
+            fullAddress = fullAddress, city = city, state = state,
+            pinCode = pinCode, description = description
+        ).also(properties::add)
+    }
+
+    override suspend fun updateProperty(property: PropertyDto): PropertyDto {
+        properties.replaceAll { if (it.id == property.id) property else it }
+        return property
+    }
+
+    override suspend fun getRooms(propertyId: String): List<RoomDto> = emptyList()
+
+    override suspend fun addRoom(propertyId: String, roomNumber: String, floor: String?): RoomDto =
+        RoomDto(id = "r-new", propertyId = propertyId, landlordId = "landlord-1", roomNumber = roomNumber, floor = floor)
+
+    override suspend fun updateRoom(room: RoomDto): RoomDto = room
+}
