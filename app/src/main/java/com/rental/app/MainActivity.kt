@@ -143,6 +143,14 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                                 selectedTenantTargetId = null
                                 openedTenantFromDashboard = false
                             }
+                            if (index != 4) {
+                                dashboardRentRecordId = null
+                                dashboardRentTenancyId = null
+                                dashboardRentTenantId = null
+                                dashboardRentMonth = null
+                                dashboardTenantName = null
+                                dashboardRentLocation = null
+                            }
                             selectedTab = index
                         },
                         icon = { Icon(destination.icon, contentDescription = destination.label) },
