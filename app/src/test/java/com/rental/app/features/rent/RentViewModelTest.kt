@@ -151,7 +151,7 @@ class RentViewModelTest {
 
         viewModel.load("2026-12-01")
         advanceUntilIdle()
-        viewModel.recordPayment("rent-dec", "100.00", LocalDate.now().toString(), "request-1", "Cash", "")
+        viewModel.recordPayment("rent-dec", "100.00", LocalDate.now().toString(), "Cash", "", "request-1")
         runCurrent()
         viewModel.shiftMonth(1)
         advanceUntilIdle()
