@@ -77,14 +77,17 @@ internal fun RentRoute(
  var targetNotFound by remember { mutableStateOf(false) }
  var detailTenantName by remember { mutableStateOf<String?>(null) }
  var detailLocation by remember { mutableStateOf<String?>(null) }
+ var initialLoadStarted by remember { mutableStateOf(false) }
  LaunchedEffect(targetRecordId, targetMonth) {
   if (targetRecordId != null) {
+   initialLoadStarted = true
    targetNotFound = false
    detailsFor = targetRecordId
    detailTenantName = targetTenantName
    detailLocation = targetLocation
    vm.load(targetMonth ?: vm.state.value.month)
-  } else if (targetMonth == null) {
+  } else if (targetMonth == null && !initialLoadStarted) {
+   initialLoadStarted = true
    vm.load()
   }
  }
