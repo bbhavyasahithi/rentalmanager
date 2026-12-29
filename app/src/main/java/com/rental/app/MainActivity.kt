@@ -77,6 +77,7 @@ private val destinations = listOf(
     AppDestination("Home", Icons.Default.Home),
     AppDestination("Properties", Icons.Default.Apartment),
     AppDestination("Tenants", Icons.Default.People),
+    AppDestination("Occupancy", Icons.Default.Apartment),
     AppDestination("Rent", Icons.Default.Payments)
 )
 
