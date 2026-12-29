@@ -14,9 +14,9 @@ class DashboardSummaryDtoTest {
               "roomCount": 5,
               "occupiedRooms": 4,
               "vacantRooms": 1,
-              "expected": 25000.50,
+              "expected": 35000.50,
               "collected": 10000.25,
-              "outstanding": 15000.25,
+              "outstanding": 25000.25,
               "outstandingItems": [
                 {
                   "rentRecordId": "rent-january",
@@ -49,6 +49,22 @@ class DashboardSummaryDtoTest {
                   "paid": 5000.25,
                   "outstanding": 8000.00,
                   "status": "Partially paid"
+                },
+                {
+                  "rentRecordId": "rent-january-second-tenancy",
+                  "tenancyId": "tenancy-another",
+                  "tenantId": "tenant-1",
+                  "tenantName": "A Tenant",
+                  "propertyId": "property-1",
+                  "propertyName": "Green Homes",
+                  "roomId": "room-2",
+                  "roomNumber": "102",
+                  "billingMonth": "2026-01-01",
+                  "dueDate": "2026-01-05",
+                  "rentDue": 10000.00,
+                  "paid": 0.00,
+                  "outstanding": 10000.00,
+                  "status": "Overdue"
                 }
               ]
             }
@@ -56,7 +72,7 @@ class DashboardSummaryDtoTest {
 
         val summary = Json.decodeFromString<DashboardSummaryDto>(payload)
 
-        assertEquals(2, summary.outstandingItems.size)
+        assertEquals(3, summary.outstandingItems.size)
         val january = summary.outstandingItems[0]
         val february = summary.outstandingItems[1]
         assertEquals("tenant-1", january.tenantId)
@@ -67,9 +83,15 @@ class DashboardSummaryDtoTest {
         assertEquals(7000.25, january.outstanding, 0.001)
         assertEquals(8000.00, february.outstanding, 0.001)
         assertEquals("Partially paid · Overdue", january.status)
-        assertEquals(25000.50, summary.expected, 0.001)
+        val secondJanuary = summary.outstandingItems[2]
+        assertEquals(january.tenantId, secondJanuary.tenantId)
+        assertEquals(january.billingMonth, secondJanuary.billingMonth)
+        assertNotEquals(january.rentRecordId, secondJanuary.rentRecordId)
+        assertNotEquals(january.tenancyId, secondJanuary.tenancyId)
+        assertEquals(10000.00, secondJanuary.outstanding, 0.001)
+        assertEquals(35000.50, summary.expected, 0.001)
         assertEquals(10000.25, summary.collected, 0.001)
-        assertEquals(15000.25, summary.outstanding, 0.001)
+        assertEquals(25000.25, summary.outstanding, 0.001)
     }
 
     @Test
