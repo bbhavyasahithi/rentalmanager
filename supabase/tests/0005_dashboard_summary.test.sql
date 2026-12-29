@@ -1,6 +1,6 @@
 -- M5 dashboard aggregates, property scope, reversals and landlord isolation.
 begin;
-select plan(33);
+select plan(35);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m5-a@example.test','',now(),now(),now()),
@@ -43,6 +43,8 @@ select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)-
 select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),2,'same tenant has separate outstanding rows for separate tenancy periods');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'propertyCount')::integer,1,'owned property filter is accepted');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'expected')::numeric,18000::numeric,'property filter scopes rent totals');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'occupiedRooms')::integer,1,'property filter scopes occupied room count');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'vacantRooms')::integer,1,'property filter scopes vacant room count');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'tenantName','M5 Tenant','outstanding row includes tenant identity for drill-down');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'roomNumber','502','older due date is ordered before later due date');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->1->>'roomNumber','501','same tenant and month retain a separate second tenancy row');
