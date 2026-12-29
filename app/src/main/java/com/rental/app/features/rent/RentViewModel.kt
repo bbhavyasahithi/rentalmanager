@@ -134,9 +134,14 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
    }
   }
  }
+ private fun reversalReasonStateName(paymentId: String) = "pending_reversal_reason_$paymentId"
+ fun reversalRequestReason(paymentId: String, proposedReason: String): String {
+  val key = reversalReasonStateName(paymentId)
+  return savedStateHandle.get<String>(key) ?: proposedReason.trim().also { savedStateHandle[key] = it }
+ }
  fun reversePayment(paymentId: String, reason: String) {
   if (paymentMutationInProgress || _state.value.savingPayment || _state.value.reversingPayment) return
-  val cleanReason = reason.trim()
+  val cleanReason = reversalRequestReason(paymentId, reason)
   if (cleanReason.isBlank()) {
    _state.update { it.copy(reversalError = "Enter a reason for reversing this payment.") }
    return
@@ -147,6 +152,7 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
    _state.update { it.copy(reversingPayment = true, reversalError = null, error = null, message = null) }
    try {
     repository.reversePayment(paymentId, cleanReason)
+    savedStateHandle.remove<String>(reversalReasonStateName(paymentId))
     _state.update { it.copy(reversingPayment = false, message = "Payment reversed. The original payment remains in the audit history.") }
     try {
      val payments = repository.getPayments()

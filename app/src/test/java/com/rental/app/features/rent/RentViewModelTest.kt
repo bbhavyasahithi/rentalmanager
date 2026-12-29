@@ -345,6 +345,41 @@ class RentViewModelTest {
         if (nextPaymentKey == firstKey) throw AssertionError("A confirmed payment must release its idempotency key")
     }
 
+
+    @Test
+    fun uncertainReversalRetryReusesOriginalReasonAcrossViewModelRecreation() = runTest(dispatcher) {
+        var calls = 0
+        val receivedReasons = mutableListOf<String>()
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String) = emptyList<RentRecordDto>()
+            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getReversals() = emptyList<PaymentReversalDto>()
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?) = error("Not used")
+            override suspend fun reversePayment(paymentId: String, reason: String): PaymentReversalDto {
+                calls += 1
+                receivedReasons += reason
+                if (calls == 1) error("Connection lost after reversal request")
+                return PaymentReversalDto(id = "reversal-1", paymentId = paymentId, reason = reason)
+            }
+        }
+        val savedValues = mutableMapOf<String, Any?>()
+        val first = RentViewModel(repository, SavedStateHandle(savedValues))
+        first.reversePayment("payment-1", first.reversalRequestReason("payment-1", "Incorrect entry"))
+        advanceUntilIdle()
+        assertEquals("Connection lost after reversal request", first.state.value.reversalError)
+
+        val restored = RentViewModel(repository, SavedStateHandle(savedValues))
+        val retryReason = restored.reversalRequestReason("payment-1", "A different edited reason")
+        assertEquals("Incorrect entry", retryReason)
+        restored.reversePayment("payment-1", retryReason)
+        advanceUntilIdle()
+
+        assertEquals(listOf("Incorrect entry", "Incorrect entry"), receivedReasons)
+        assertEquals("Payment reversed. The original payment remains in the audit history.", restored.state.value.message)
+        assertEquals("A different edited reason", restored.reversalRequestReason("payment-1", "A different edited reason"))
+    }
+
     @Test
     fun reversalFailureIsScopedToReversalForm() = runTest(dispatcher) {
         val repository = object : RentRepository {

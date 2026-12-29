@@ -267,7 +267,7 @@ internal fun RentRoute(
    },
    confirmButton = {
     Button(enabled = !state.reversingPayment && reversalReason.isNotBlank(), onClick = {
-     vm.reversePayment(paymentToReverse.id, reversalReason)
+     vm.reversePayment(paymentToReverse.id, vm.reversalRequestReason(paymentToReverse.id, reversalReason))
     }) { Text(if (state.reversingPayment) "Reversing…" else "Confirm reversal") }
    },
    dismissButton = { TextButton(onClick = { reverseFor = null }, enabled = !state.reversingPayment) { Text("Cancel") } }
