@@ -3,6 +3,8 @@ package com.rental.app.features.rent
 import com.rental.app.data.model.PaymentDto
 import com.rental.app.data.model.PaymentReversalDto
 import com.rental.app.data.model.RentRecordDto
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 
 /**
@@ -18,15 +20,22 @@ object RentBalanceCalculator {
     ): List<RentRecordSummary> {
         val reversedPaymentIds = reversals.mapTo(mutableSetOf()) { it.paymentId }
         return records.map { record ->
-            val paid = payments.asSequence()
+            val paidAmount = payments.asSequence()
                 .filter { it.rentRecordId == record.id && it.id !in reversedPaymentIds }
-                .sumOf { it.amount }
-            val outstanding = (record.rentDue - paid).coerceAtLeast(0.0)
-            val overdue = outstanding > 0.009 && record.dueDate < today.toString()
+                .fold(BigDecimal.ZERO) { total, payment ->
+                    total.add(BigDecimal.valueOf(payment.amount))
+                }.setScale(2, RoundingMode.HALF_UP)
+            val rentDue = BigDecimal.valueOf(record.rentDue).setScale(2, RoundingMode.HALF_UP)
+            val outstandingAmount = rentDue.subtract(paidAmount).max(BigDecimal.ZERO)
+            val paid = paidAmount.toDouble()
+            val outstanding = outstandingAmount.toDouble()
+            val hasOutstanding = outstandingAmount.signum() > 0
+            val hasPaid = paidAmount.signum() > 0
+            val overdue = hasOutstanding && record.dueDate < today.toString()
             val status = when {
-                outstanding <= 0.009 -> "Paid"
-                paid > 0.009 && overdue -> "Partially paid · Overdue"
-                paid > 0.009 -> "Partially paid"
+                !hasOutstanding -> "Paid"
+                hasPaid && overdue -> "Partially paid · Overdue"
+                hasPaid -> "Partially paid"
                 overdue -> "Overdue"
                 else -> "Unpaid"
             }

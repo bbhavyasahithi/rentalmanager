@@ -50,6 +50,20 @@ class RentBalanceCalculatorTest {
         assertEquals("Unpaid", result.status)
     }
 
+    @Test
+    fun decimalPartialPaymentsUseExactCentArithmetic() {
+        val result = RentBalanceCalculator.summarize(
+            listOf(record(due = 0.30)),
+            listOf(payment("p1", 0.10), payment("p2", 0.20)),
+            emptyList(),
+            LocalDate.parse("2026-04-04")
+        ).single()
+
+        assertEquals(0.30, result.paid, 0.000001)
+        assertEquals(0.0, result.outstanding, 0.000001)
+        assertEquals("Paid", result.status)
+    }
+
     @Test fun overdueStatusDependsOnRemainingBalanceAndDueDate() {
         val result = RentBalanceCalculator.summarize(
             listOf(record()), listOf(payment("p1", 200.0)),
