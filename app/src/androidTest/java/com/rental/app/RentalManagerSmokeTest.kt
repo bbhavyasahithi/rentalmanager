@@ -87,8 +87,8 @@ private class FakePropertyRepository : PropertyRepository {
 
     override suspend fun getProperties(): List<PropertyDto> = properties.toList()
 
-    override suspend fun addProperty(name: String, fullAddress: String, city: String, state: String, pinCode: String, description: String?): PropertyDto =
-        property(name).copy(fullAddress = fullAddress, city = city, state = state, pinCode = pinCode, description = description)
+    override suspend fun addProperty(requestId: String, name: String, fullAddress: String, city: String, state: String, pinCode: String, description: String?): PropertyDto =
+        property(name).copy(id = requestId, fullAddress = fullAddress, city = city, state = state, pinCode = pinCode, description = description)
             .also { properties += it }
 
     override suspend fun updateProperty(property: PropertyDto): PropertyDto {
@@ -98,8 +98,8 @@ private class FakePropertyRepository : PropertyRepository {
 
     override suspend fun getRooms(propertyId: String): List<RoomDto> = rooms[propertyId].orEmpty().toList()
 
-    override suspend fun addRoom(propertyId: String, roomNumber: String, floor: String?): RoomDto =
-        room(propertyId, roomNumber).copy(id = "r${rooms[propertyId].orEmpty().size + 1}", floor = floor)
+    override suspend fun addRoom(requestId: String, propertyId: String, roomNumber: String, floor: String?): RoomDto =
+        room(propertyId, roomNumber).copy(id = requestId, floor = floor)
             .also { rooms.getOrPut(propertyId) { mutableListOf() }.add(it) }
 
     override suspend fun updateRoom(room: RoomDto): RoomDto {

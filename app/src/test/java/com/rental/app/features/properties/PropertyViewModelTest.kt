@@ -102,7 +102,7 @@ class PropertyViewModelTest {
         repository.failReads = true
         viewModel.loadProperties()
         runCurrent()
-        assertEquals("We couldn't save or load this information. Please try again.", viewModel.state.value.errorMessage)
+        assertEquals("We couldn't save or load this information. Please try again. Your entries are still here.", viewModel.state.value.errorMessage)
         assertFalse(viewModel.state.value.isLoading)
     }
 
