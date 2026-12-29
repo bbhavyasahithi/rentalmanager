@@ -284,6 +284,46 @@ class RentViewModelTest {
         assertFalse(viewModel.state.value.savingPayment)
     }
 
+
+    @Test
+    fun uncertainPaymentRetryReusesSameIdempotencyKeyAfterFormReopen() = runTest(dispatcher) {
+        val receivedKeys = mutableListOf<String>()
+        var paymentCalls = 0
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String) = emptyList<RentRecordDto>()
+            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getReversals() = emptyList<PaymentReversalDto>()
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?): PaymentDto {
+                receivedKeys += idempotencyKey
+                paymentCalls += 1
+                if (paymentCalls == 1) error("Connection lost after request")
+                return PaymentDto(id = "payment-1", rentRecordId = rentRecordId, amount = amount, paymentDate = paymentDate, method = method, reference = reference)
+            }
+            override suspend fun reversePayment(paymentId: String, reason: String) = error("Not used")
+        }
+        val viewModel = RentViewModel(repository)
+
+        val firstKey = viewModel.paymentRequestKey("rent-1")
+        viewModel.recordPayment("rent-1", "100.00", LocalDate.now().toString(), "Cash", "", firstKey)
+        advanceUntilIdle()
+        assertEquals("Connection lost after request", viewModel.state.value.paymentError)
+
+        // Closing and reopening the form requests the same pending key.
+        val retryKey = viewModel.paymentRequestKey("rent-1")
+        assertEquals(firstKey, retryKey)
+        viewModel.recordPayment("rent-1", "100.00", LocalDate.now().toString(), "Cash", "", retryKey)
+        advanceUntilIdle()
+
+        assertEquals(listOf(firstKey, firstKey), receivedKeys)
+        assertEquals("Payment recorded successfully.", viewModel.state.value.message)
+        assertEquals(1, viewModel.state.value.payments.size.coerceAtMost(1))
+        assertFalse(viewModel.state.value.savingPayment)
+
+        val nextPaymentKey = viewModel.paymentRequestKey("rent-1")
+        if (nextPaymentKey == firstKey) throw AssertionError("A confirmed payment must release its idempotency key")
+    }
+
     @Test
     fun reversalFailureIsScopedToReversalForm() = runTest(dispatcher) {
         val repository = object : RentRepository {

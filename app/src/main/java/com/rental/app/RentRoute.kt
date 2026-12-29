@@ -75,7 +75,6 @@ internal fun RentRoute(
  var paymentDate by remember { mutableStateOf(LocalDate.now().toString()) }
  var method by remember { mutableStateOf("Cash") }
  var reference by remember { mutableStateOf("") }
- var paymentRequestId by remember { mutableStateOf(UUID.randomUUID().toString()) }
  var reverseFor by remember { mutableStateOf<String?>(null) }
  var reversalReason by remember { mutableStateOf("") }
  var detailsFor by remember { mutableStateOf<String?>(null) }
@@ -157,7 +156,6 @@ internal fun RentRoute(
      if (summary.outstanding > 0.009) {
       OutlinedButton(onClick = {
        paymentFor = summary.record.id
-       paymentRequestId = UUID.randomUUID().toString()
        amount = String.format(Locale.US, "%.2f", summary.outstanding)
        paymentDate = LocalDate.now().toString()
        method = "Cash"
@@ -223,7 +221,6 @@ internal fun RentRoute(
      TextButton(onClick = { detailsFor = null; onBackToDashboard() }) { Text("Back to dashboard") }
      if (detail.outstanding > 0.009) TextButton(onClick = {
       vm.clearPaymentError()
-      paymentRequestId = UUID.randomUUID().toString()
       amount = String.format(Locale.US, "%.2f", detail.outstanding)
       paymentDate = LocalDate.now().toString()
       method = "Cash"
@@ -250,7 +247,7 @@ internal fun RentRoute(
      OutlinedTextField(reference, { reference = it }, label = { Text("Reference (optional)") }, singleLine = true)
     }
    },
-   confirmButton = { Button(enabled = !state.savingPayment, onClick = { vm.recordPayment(selected.record.id, amount, paymentDate, method, reference, paymentRequestId) }) { Text(if (state.savingPayment) "Saving…" else "Save payment") } },
+   confirmButton = { Button(enabled = !state.savingPayment, onClick = { vm.recordPayment(selected.record.id, amount, paymentDate, method, reference, vm.paymentRequestKey(selected.record.id)) }) { Text(if (state.savingPayment) "Saving…" else "Save payment") } },
    dismissButton = { TextButton(onClick = { paymentFor = null }, enabled = !state.savingPayment) { Text("Cancel") } }
   )
  }
