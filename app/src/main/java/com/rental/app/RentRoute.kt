@@ -99,7 +99,7 @@ internal fun RentRoute(
  LaunchedEffect(state.records, targetRecordId, state.loading, state.error, state.month) {
   if (targetRecordId != null && !state.loading && state.error == null && state.month.take(7) == (targetMonth ?: state.month).take(7)) {
    val target = state.records.firstOrNull { it.id == targetRecordId }
-   if (matchesDashboardRentTarget(target, targetRecordId, targetTenancyId)) {
+   if (matchesDashboardRentTarget(target, targetRecordId, targetTenancyId, targetMonth ?: state.month)) {
     detailsFor = targetRecordId
    } else {
     targetNotFound = true

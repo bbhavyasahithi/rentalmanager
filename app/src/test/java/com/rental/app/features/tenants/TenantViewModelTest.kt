@@ -32,7 +32,18 @@ class TenantViewModelTest {
         viewModel.loadTenants()
         dispatcher.scheduler.advanceUntilIdle()
         assertEquals(2, viewModel.state.value.tenants.size)
+        assertTrue(viewModel.state.value.hasLoaded)
         assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun failedTenantLoadDoesNotMarkTargetResolutionReady() = runTest(dispatcher) {
+        val viewModel = TenantViewModel(FakeTenantRepository(failLoad = true))
+        viewModel.loadTenants()
+        dispatcher.scheduler.advanceUntilIdle()
+        assertFalse(viewModel.state.value.hasLoaded)
+        assertFalse(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.errorMessage != null)
     }
 
     @Test
@@ -74,9 +85,14 @@ class TenantViewModelTest {
         id = id, landlordId = "landlord-1", fullName = name, phone = "9876543210"
     )
 
-    private class FakeTenantRepository : TenantRepository {
+    private class FakeTenantRepository(
+        private val failLoad: Boolean = false
+    ) : TenantRepository {
         val tenants = mutableListOf<TenantDto>()
-        override suspend fun getTenants() = tenants.toList()
+        override suspend fun getTenants(): List<TenantDto> {
+            if (failLoad) error("Tenant list unavailable")
+            return tenants.toList()
+        }
         override suspend fun getTenant(id: String) = tenants.firstOrNull { it.id == id }
         override suspend fun addTenant(requestId: String, fullName: String, phone: String, email: String?, alternateContact: String?, notes: String?): TenantDto {
             tenants.firstOrNull { it.id == requestId }?.let { return it }

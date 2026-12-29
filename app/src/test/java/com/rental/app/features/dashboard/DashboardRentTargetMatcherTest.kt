@@ -18,21 +18,26 @@ class DashboardRentTargetMatcherTest {
 
     @Test
     fun acceptsExactRentRecordAndTenancy() {
-        assertTrue(matchesDashboardRentTarget(record, "rent-1", "tenancy-1"))
+        assertTrue(matchesDashboardRentTarget(record, "rent-1", "tenancy-1", "2026-12-01"))
     }
 
     @Test
     fun rejectsRentRecordFromDifferentTenancy() {
-        assertFalse(matchesDashboardRentTarget(record, "rent-1", "tenancy-2"))
+        assertFalse(matchesDashboardRentTarget(record, "rent-1", "tenancy-2", "2026-12-01"))
     }
 
     @Test
     fun rejectsMissingRentRecord() {
-        assertFalse(matchesDashboardRentTarget(null, "rent-1", "tenancy-1"))
+        assertFalse(matchesDashboardRentTarget(null, "rent-1", "tenancy-1", "2026-12-01"))
     }
 
     @Test
     fun supportsRecordOnlyTargetWhenTenancyWasNotSupplied() {
-        assertTrue(matchesDashboardRentTarget(record, "rent-1", null))
+        assertTrue(matchesDashboardRentTarget(record, "rent-1", null, "2026-12-01"))
+    }
+
+    @Test
+    fun rejectsRecordFromDifferentBillingMonth() {
+        assertFalse(matchesDashboardRentTarget(record, "rent-1", "tenancy-1", "2027-01-01"))
     }
 }
