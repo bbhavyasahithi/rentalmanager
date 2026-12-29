@@ -50,8 +50,14 @@ class PropertyViewModel(
         pinCode: String,
         description: String? = null
     ) {
-        if (name.isBlank() || fullAddress.isBlank() || city.isBlank() ||
-            state.isBlank() || !pinCode.matches(Regex("^[1-9][0-9]{5}$"))
+        val cleanName = name.trim()
+        val cleanAddress = fullAddress.trim()
+        val cleanCity = city.trim()
+        val cleanState = state.trim()
+        val cleanPin = pinCode.trim()
+        val cleanDescription = description?.trim()?.ifBlank { null }
+        if (cleanName.isBlank() || cleanAddress.isBlank() || cleanCity.isBlank() ||
+            cleanState.isBlank() || !cleanPin.matches(Regex("^[1-9][0-9]{5}$"))
         ) {
             _state.update { it.copy(errorMessage = "Enter all required property details and a valid six-digit PIN code.") }
             return
@@ -59,7 +65,7 @@ class PropertyViewModel(
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
             runCatching {
-                repository.addProperty(name, fullAddress, city, state, pinCode, description)
+                repository.addProperty(cleanName, cleanAddress, cleanCity, cleanState, cleanPin, cleanDescription)
             }.onSuccess { created ->
                 _state.update { it.copy(properties = it.properties + created, isSaving = false, successMessage = "Property saved successfully.", saveSuccessCount = it.saveSuccessCount + 1) }
             }.onFailure { failure ->
@@ -71,7 +77,7 @@ class PropertyViewModel(
     fun updateProperty(property: PropertyDto) {
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
-            runCatching { repository.updateProperty(property) }
+            runCatching { repository.updateProperty(property.copy(name = property.name.trim(), fullAddress = property.fullAddress.trim(), city = property.city.trim(), state = property.state.trim(), pinCode = property.pinCode.trim(), description = property.description?.trim()?.ifBlank { null })) }
                 .onSuccess { updated ->
                     _state.update { current ->
                         current.copy(
@@ -129,7 +135,7 @@ class PropertyViewModel(
     fun updateRoom(room: RoomDto) {
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
-            runCatching { repository.updateRoom(room) }
+            runCatching { repository.updateRoom(room.copy(roomNumber = room.roomNumber.trim(), floor = room.floor?.trim()?.ifBlank { null })) }
                 .onSuccess { updated ->
                     _state.update { current ->
                         val existing = current.roomsByProperty[updated.propertyId].orEmpty()

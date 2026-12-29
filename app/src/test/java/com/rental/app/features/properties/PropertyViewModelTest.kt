@@ -70,6 +70,24 @@ class PropertyViewModelTest {
     }
 
     @Test
+    fun addProperty_trimsValuesBeforePersistence() {
+        viewModel.addProperty("  Home  ", "  12 Main Road  ", " Hyderabad ", " Telangana ", " 500001 ", "  Near park  ")
+        runCurrent()
+        assertEquals("Home", repository.properties.single().name)
+        assertEquals("12 Main Road", repository.properties.single().fullAddress)
+        assertEquals("Near park", repository.properties.single().description)
+    }
+
+    @Test
+    fun addRoom_duplicateIdentifierShowsActionableMessage() {
+        repository.failRoomInsert = true
+        viewModel.addRoom("p1", "A-101")
+        runCurrent()
+        assertEquals("That room number is already used in this property. Choose a different one.", viewModel.state.value.errorMessage)
+        assertFalse(viewModel.state.value.isSaving)
+    }
+
+    @Test
     fun updateProperty_replacesMatchingProperty() {
         repository.properties += property("p1")
         viewModel.loadProperties()
@@ -99,6 +117,7 @@ private class FakePropertyRepository : PropertyRepository {
     val properties = mutableListOf<PropertyDto>()
     var addPropertyCalls = 0
     var failReads = false
+    var failRoomInsert = false
 
     override suspend fun getProperties(): List<PropertyDto> {
         if (failReads) error("internal backend details")
@@ -121,8 +140,10 @@ private class FakePropertyRepository : PropertyRepository {
 
     override suspend fun getRooms(propertyId: String): List<RoomDto> = emptyList()
 
-    override suspend fun addRoom(propertyId: String, roomNumber: String, floor: String?): RoomDto =
-        RoomDto(id = "r-new", propertyId = propertyId, landlordId = "landlord-1", roomNumber = roomNumber, floor = floor)
+    override suspend fun addRoom(propertyId: String, roomNumber: String, floor: String?): RoomDto {
+        if (failRoomInsert) error("duplicate key value violates unique constraint 23505")
+        return RoomDto(id = "r-new", propertyId = propertyId, landlordId = "landlord-1", roomNumber = roomNumber, floor = floor)
+    }
 
     override suspend fun updateRoom(room: RoomDto): RoomDto = room
 }
