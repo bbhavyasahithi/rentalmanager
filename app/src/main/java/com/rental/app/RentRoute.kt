@@ -63,6 +63,7 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
  var method by remember { mutableStateOf("Cash") }
  var reference by remember { mutableStateOf("") }
  LaunchedEffect(Unit) { vm.load() }
+ LaunchedEffect(state.message) { if (state.message == "Payment recorded successfully.") paymentFor = null }
  val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
  val summaries = vm.summaries()
  val expected = summaries.sumOf { it.record.rentDue }
@@ -134,13 +135,14 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
    text = {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
      Text("Outstanding: " + money(selected.outstanding))
+     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
      OutlinedTextField(amount, { amount = it }, label = { Text("Amount (Rs)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
      OutlinedTextField(paymentDate, { paymentDate = it }, label = { Text("Payment date (YYYY-MM-DD)") }, singleLine = true)
      OutlinedTextField(method, { method = it }, label = { Text("Method (Cash, UPI, Bank)") }, singleLine = true)
      OutlinedTextField(reference, { reference = it }, label = { Text("Reference (optional)") }, singleLine = true)
     }
    },
-   confirmButton = { Button(enabled = !state.savingPayment, onClick = { vm.recordPayment(selected.record.id, amount, paymentDate, method, reference); paymentFor = null }) { Text("Save payment") } },
+   confirmButton = { Button(enabled = !state.savingPayment, onClick = { vm.recordPayment(selected.record.id, amount, paymentDate, method, reference) }) { Text(if (state.savingPayment) "Saving…" else "Save payment") } },
    dismissButton = { TextButton(onClick = { paymentFor = null }, enabled = !state.savingPayment) { Text("Cancel") } }
   )
  }
