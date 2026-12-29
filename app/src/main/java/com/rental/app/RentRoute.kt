@@ -44,6 +44,7 @@ import java.util.UUID
 internal fun RentRoute(
  modifier: Modifier = Modifier,
  targetRecordId: String? = null,
+ targetTenancyId: String? = null,
  targetMonth: String? = null,
  targetTenantName: String? = null,
  targetLocation: String? = null,
@@ -94,7 +95,8 @@ internal fun RentRoute(
  }
  LaunchedEffect(state.records, targetRecordId, state.loading, state.error, state.month) {
   if (targetRecordId != null && !state.loading && state.error == null && state.month.take(7) == (targetMonth ?: state.month).take(7)) {
-   if (state.records.any { it.id == targetRecordId }) {
+   val target = state.records.firstOrNull { it.id == targetRecordId }
+   if (target != null && (targetTenancyId == null || target.tenancyId == targetTenancyId)) {
     detailsFor = targetRecordId
    } else {
     targetNotFound = true

@@ -95,6 +95,7 @@ private class PropertyUiModel(name: String, address: String, val rooms: Snapshot
 internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Unit = {}) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var dashboardRentRecordId by rememberSaveable { mutableStateOf<String?>(null) }
+    var dashboardRentTenancyId by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentMonth by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardTenantName by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentLocation by rememberSaveable { mutableStateOf<String?>(null) }
@@ -145,8 +146,9 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
         when (selectedTab) {
             0 -> DashboardRoute(
                 modifier = Modifier.padding(innerPadding),
-                onOpenRentRecord = { recordId, month, tenantName, location ->
+                onOpenRentRecord = { recordId, tenancyId, month, tenantName, location ->
                     dashboardRentRecordId = recordId
+                    dashboardRentTenancyId = tenancyId
                     dashboardRentMonth = month
                     dashboardTenantName = tenantName
                     dashboardRentLocation = location
@@ -159,11 +161,12 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
             4 -> RentRoute(
                 modifier = Modifier.padding(innerPadding),
                 targetRecordId = dashboardRentRecordId,
+                targetTenancyId = dashboardRentTenancyId,
                 targetMonth = dashboardRentMonth,
                 targetTenantName = dashboardTenantName,
                 targetLocation = dashboardRentLocation,
                 onBackToDashboard = { selectedTab = 0 },
-                onTargetHandled = { dashboardRentRecordId = null; dashboardRentMonth = null; dashboardTenantName = null; dashboardRentLocation = null }
+                onTargetHandled = { dashboardRentRecordId = null; dashboardRentTenancyId = null; dashboardRentMonth = null; dashboardTenantName = null; dashboardRentLocation = null }
             )
             else -> DashboardRoute(Modifier.padding(innerPadding))
         }
