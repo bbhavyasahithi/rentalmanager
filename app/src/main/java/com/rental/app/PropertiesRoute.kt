@@ -128,7 +128,13 @@ internal fun PropertiesRoute(modifier: Modifier = Modifier) {
                         }
                     }
                 }
-                state.errorMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+                state.errorMessage?.let {
+                    item {
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { vm.loadRooms(property.id) }) { Text("Try again") }
+                    }
+                }
+                state.successMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
             }
         }
     } else {
@@ -165,7 +171,13 @@ internal fun PropertiesRoute(modifier: Modifier = Modifier) {
                         }
                     }
                 }
-                state.errorMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+                state.errorMessage?.let {
+                    item {
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { vm.loadProperties() }) { Text("Try again") }
+                    }
+                }
+                state.successMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
             }
         }
     }
