@@ -5,11 +5,13 @@ import com.rental.app.data.model.PropertyDto
 import com.rental.app.data.model.RoomDto
 import com.rental.app.data.repository.DashboardRepository
 import com.rental.app.data.repository.PropertyRepository
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -108,6 +110,42 @@ class DashboardViewModelTest {
         assertEquals(viewModel.state.value.month to "property-a", dashboardRepository.requests.last())
         assertEquals(java.time.YearMonth.parse(previousMonth.take(7)).plusMonths(1).toString() + "-01", viewModel.state.value.month)
         assertEquals(3, dashboardRepository.requests.size)
+    }
+
+    @Test
+    fun slowerEarlierRequestCannotOverwriteNewerMonthSelection() = runTest(dispatcher) {
+        val firstRequest = CompletableDeferred<DashboardSummaryDto>()
+        val dashboardRepository = object : DashboardRepository {
+            var calls = 0
+
+            override suspend fun getSummary(
+                billingMonth: String,
+                propertyId: String?
+            ): DashboardSummaryDto {
+                calls += 1
+                return if (calls == 1) {
+                    firstRequest.await()
+                } else {
+                    DashboardSummaryDto(expected = 2000.0)
+                }
+            }
+        }
+        val viewModel = DashboardViewModel(
+            dashboardRepository,
+            FakePropertyRepository(listOf(property("property-a")))
+        )
+
+        viewModel.load()
+        runCurrent()
+        viewModel.shiftMonth(1)
+        advanceUntilIdle()
+
+        assertEquals(2000.0, viewModel.state.value.summary?.expected ?: 0.0, 0.001)
+        firstRequest.complete(DashboardSummaryDto(expected = 12000.0))
+        advanceUntilIdle()
+
+        assertEquals(2000.0, viewModel.state.value.summary?.expected ?: 0.0, 0.001)
+        assertEquals(2, dashboardRepository.calls)
     }
 
     @Test
