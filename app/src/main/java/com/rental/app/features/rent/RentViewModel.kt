@@ -84,9 +84,11 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    } catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
     _state.update {
-     if (it.month == month) it.copy(generating = false, error = failure.message ?: "Unable to generate rent records.")
-     else it.copy(generating = false)
+     if (it.month == month) it.copy(error = failure.message ?: "Unable to generate rent records.")
+     else it
     }
+   } finally {
+    _state.update { it.copy(generating = false) }
    }
   }
  }
