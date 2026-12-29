@@ -35,13 +35,13 @@ select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-33
 select lives_ok($$select public.reverse_rent_payment((select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'Entered against wrong bill')$$,'payment reversal is recorded with reason');
 select is((select count(*)::integer from public.payment_reversals),1,'reversal audit row is retained');
 select throws_ok($$select public.reverse_rent_payment((select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'Second reversal')$$,'23505','payment cannot be reversed twice');
-select throws_ok($insert into public.payments (landlord_id,rent_record_id,amount,payment_date,idempotency_key) values ('73333333-3333-4333-8333-333333333333','c3333333-3333-4333-8333-333333333333',1,'2026-12-01','d6666666-6666-4666-8666-666666666666')$,'42501','direct payment insert is not granted');
-select throws_ok($update public.payments set amount=1 where idempotency_key='d3333333-3333-4333-8333-333333333333'$ ,'42501','payment update is not granted');
-select throws_ok($insert into public.payment_reversals (landlord_id,payment_id,reason) values ('73333333-3333-4333-8333-333333333333',(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'direct insert')$,'42501','direct reversal insert is not granted');
-select throws_ok($delete from public.payment_reversals$,'42501','reversal deletion is not granted');
+select throws_ok($$insert into public.payments (landlord_id,rent_record_id,amount,payment_date,idempotency_key) values ('73333333-3333-4333-8333-333333333333','c3333333-3333-4333-8333-333333333333',1,'2026-12-01','d6666666-6666-4666-8666-666666666666')$$,'42501','direct payment insert is not granted');
+select throws_ok($$update public.payments set amount=1 where idempotency_key='d3333333-3333-4333-8333-333333333333'$ ,'42501','payment update is not granted');
+select throws_ok($$insert into public.payment_reversals (landlord_id,payment_id,reason) values ('73333333-3333-4333-8333-333333333333',(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'direct insert')$$,'42501','direct reversal insert is not granted');
+select throws_ok($$delete from public.payment_reversals$$,'42501','reversal deletion is not granted');
 
 select is(public.generate_monthly_rent_records('2026-12-01'),0,'existing rent snapshot is not duplicated');
-select throws_ok($select public.generate_monthly_rent_records('2026-12-02')$,'22023','billing month must be first of month');
+select throws_ok($$select public.generate_monthly_rent_records('2026-12-02')$$,'22023','billing month must be first of month');
 select is(public.generate_monthly_rent_records('2027-01-01'),0,'no eligible tenancy means no rent record is generated');
 select is((select count(*)::integer from public.rent_records where billing_month='2026-12-01'),1,'rent generation remains idempotent');
 select is((select due_date from public.rent_records where id='c3333333-3333-4333-8333-333333333333'),'2026-12-05'::date,'full-month due date is the fifth');
