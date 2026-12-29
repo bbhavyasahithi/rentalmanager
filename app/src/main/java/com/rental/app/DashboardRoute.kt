@@ -33,6 +33,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rental.app.data.remote.SupabaseClientProvider
 import com.rental.app.data.repository.SupabaseDashboardRepository
 import com.rental.app.data.repository.SupabasePropertyRepository
+import com.rental.app.features.dashboard.DashboardMoneyFormatter
 import com.rental.app.features.dashboard.DashboardViewModel
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -125,10 +126,10 @@ internal fun DashboardRoute(
             item {
                 Text("Rent overview", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DashboardMetric("Expected", dashboardMoney(summary.expected), Modifier.weight(1f))
-                    DashboardMetric("Collected", dashboardMoney(summary.collected), Modifier.weight(1f))
+                    DashboardMetric("Expected", DashboardMoneyFormatter.format(summary.expected), Modifier.weight(1f))
+                    DashboardMetric("Collected", DashboardMoneyFormatter.format(summary.collected), Modifier.weight(1f))
                 }
-                DashboardMetric("Outstanding", dashboardMoney(summary.outstanding), Modifier.fillMaxWidth())
+                DashboardMetric("Outstanding", DashboardMoneyFormatter.format(summary.outstanding), Modifier.fillMaxWidth())
             }
             item {
                 Text("Outstanding rent", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -146,8 +147,8 @@ internal fun DashboardRoute(
                         Text(item.tenantName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(item.propertyName + " · Room " + item.roomNumber)
                         Text("Billing month: " + item.billingMonth.take(7) + " · Due: " + item.dueDate)
-                        Text("Rent " + dashboardMoney(item.rentDue) + " · Paid " + dashboardMoney(item.paid))
-                        Text("Outstanding " + dashboardMoney(item.outstanding), fontWeight = FontWeight.SemiBold)
+                        Text("Rent " + DashboardMoneyFormatter.format(item.rentDue) + " · Paid " + DashboardMoneyFormatter.format(item.paid))
+                        Text("Outstanding " + DashboardMoneyFormatter.format(item.outstanding), fontWeight = FontWeight.SemiBold)
                         Text(item.status, color = if (item.status.contains("Overdue")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
                         Text("View rent record and payment history →", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
                     }
@@ -169,6 +170,3 @@ private fun DashboardMetric(label: String, value: String, modifier: Modifier = M
         }
     }
 }
-
-private fun dashboardMoney(value: Double): String =
-    "₹" + String.format(Locale("en", "IN"), "%.2f", value)
