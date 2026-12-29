@@ -100,12 +100,13 @@ class DashboardViewModelTest {
         advanceUntilIdle()
         viewModel.selectProperty("property-a")
         advanceUntilIdle()
+        val previousMonth = viewModel.state.value.month
         viewModel.shiftMonth(1)
         advanceUntilIdle()
 
         assertEquals("property-a", viewModel.state.value.selectedPropertyId)
         assertEquals(viewModel.state.value.month to "property-a", dashboardRepository.requests.last())
-        assertEquals(YearMonthNext(viewModel.state.value.month), viewModel.state.value.month)
+        assertEquals(java.time.YearMonth.parse(previousMonth.take(7)).plusMonths(1).toString() + "-01", viewModel.state.value.month)
         assertEquals(3, dashboardRepository.requests.size)
     }
 
@@ -180,6 +181,4 @@ class DashboardViewModelTest {
             error("Not used in this test")
     }
 
-    private fun YearMonthNext(month: String): String =
-        java.time.YearMonth.parse(month.take(7)).plusMonths(0).toString() + "-01"
 }
