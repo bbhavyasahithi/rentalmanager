@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  repository-checks:
+  checks:
     name: Repository checks
     runs-on: ubuntu-latest
     steps:
@@ -33,43 +33,38 @@ jobs:
             echo "::error::Potential secret-named files found. Review before merging."
             exit 1
           fi
-
           echo "Repository structure check passed."
 
-  android-build:
-    name: Android debug build
-    runs-on: ubuntu-latest
-    if: ${{ hashFiles('**/gradlew') != '' && hashFiles('**/*.gradle', '**/*.gradle.kts') != '' }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - name: Detect Android Gradle project
+        id: detect
+        shell: bash
+        run: |
+          if [ -f ./gradlew ] && find . -maxdepth 3 \( -name '*.gradle' -o -name '*.gradle.kts' \) -print -quit | grep -q .; then
+            echo "android=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "android=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Android Gradle project found. Android build is skipped until source is added."
+          fi
 
       - name: Set up JDK 17
+        if: steps.detect.outputs.android == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
-
       - name: Build debug APK
-        run: ./gradlew --no-daemon assembleDebug
+        if: steps.detect.outputs.android == 'true'
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
 
       - name: Upload debug APK
+        if: steps.detect.outputs.android == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: rentalmanager-debug-apk
           path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
           retention-days: 14
-
-  android-build-not-configured:
-    name: Android build not yet available
-    runs-on: ubuntu-latest
-    if: ${{ hashFiles('**/gradlew') == '' || hashFiles('**/*.gradle', '**/*.gradle.kts') == '' }}
-    steps:
-      - name: Explain current repository state
-        run: |
-          echo "::notice::No Android Gradle project is present yet. Documentation checks still run; Android APK builds will activate when the Gradle wrapper and build files are committed."
