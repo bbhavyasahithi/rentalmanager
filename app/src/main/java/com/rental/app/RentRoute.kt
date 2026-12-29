@@ -39,6 +39,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.UUID
 @Composable
 internal fun RentRoute(modifier: Modifier = Modifier) {
  val clientResult = remember { SupabaseClientProvider.get() }
@@ -62,6 +63,7 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
  var paymentDate by remember { mutableStateOf(LocalDate.now().toString()) }
  var method by remember { mutableStateOf("Cash") }
  var reference by remember { mutableStateOf("") }
+ var paymentRequestId by remember { mutableStateOf(UUID.randomUUID().toString()) }
  var reverseFor by remember { mutableStateOf<String?>(null) }
  var reversalReason by remember { mutableStateOf("") }
  LaunchedEffect(Unit) { vm.load() }
@@ -111,6 +113,7 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
      if (summary.outstanding > 0.009) {
       OutlinedButton(onClick = {
        paymentFor = summary.record.id
+       paymentRequestId = UUID.randomUUID().toString()
        amount = String.format(Locale.US, "%.2f", summary.outstanding)
        paymentDate = LocalDate.now().toString()
        method = "Cash"
@@ -149,7 +152,7 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
      OutlinedTextField(reference, { reference = it }, label = { Text("Reference (optional)") }, singleLine = true)
     }
    },
-   confirmButton = { Button(enabled = !state.savingPayment, onClick = { vm.recordPayment(selected.record.id, amount, paymentDate, method, reference) }) { Text(if (state.savingPayment) "Saving…" else "Save payment") } },
+   confirmButton = { Button(enabled = !state.savingPayment, onClick = { vm.recordPayment(selected.record.id, amount, paymentDate, method, reference, paymentRequestId) }) { Text(if (state.savingPayment) "Saving…" else "Save payment") } },
    dismissButton = { TextButton(onClick = { paymentFor = null }, enabled = !state.savingPayment) { Text("Cancel") } }
   )
  }
@@ -172,7 +175,7 @@ internal fun RentRoute(modifier: Modifier = Modifier) {
    },
    dismissButton = { TextButton(onClick = { reverseFor = null }, enabled = !state.reversingPayment) { Text("Cancel") } }
   )
-  LaunchedEffect(state.message) { if (state.message?.startsWith("Payment reversed.") == true) reverseFor = null }
+  LaunchedEffect(state.reversals) { if (state.reversals.any { it.paymentId == paymentToReverse.id }) reverseFor = null }
  }
 }
 @Composable

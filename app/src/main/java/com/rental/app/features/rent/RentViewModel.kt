@@ -63,7 +63,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    }
   }
  }
- fun recordPayment(recordId: String, amountText: String, date: String, method: String, reference: String) {
+ fun recordPayment(recordId: String, amountText: String, date: String, method: String, reference: String, idempotencyKey: String) {
   if (_state.value.savingPayment) return
   val amount = amountText.trim().toBigDecimalOrNull()
   if (amount == null || amount <= java.math.BigDecimal.ZERO || amount.scale().coerceAtLeast(0) > 2) {
@@ -76,7 +76,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
   viewModelScope.launch {
    _state.update { it.copy(savingPayment = true, error = null, message = null) }
    try {
-    repository.recordPayment(recordId, amount.toDouble(), date, UUID.randomUUID().toString(), method.ifBlank { null }, reference.ifBlank { null })
+    repository.recordPayment(recordId, amount.toDouble(), date, idempotencyKey, method.ifBlank { null }, reference.ifBlank { null })
     val payments = repository.getPayments()
     val reversals = repository.getReversals()
     _state.update { it.copy(payments = payments, reversals = reversals, savingPayment = false, message = "Payment recorded successfully.") }
