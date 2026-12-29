@@ -8,6 +8,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.filter.eq
+import kotlinx.coroutines.CancellationException
 
 /**
  * Property/room persistence. RLS is the security boundary; landlord_id is
@@ -47,6 +48,7 @@ class SupabasePropertyRepository(
         return try {
             client.from("properties").insert(property) { select() }.decodeSingle()
         } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
             val existing = client.from("properties").select {
                 filter { eq("id", requestId) }
             }.decodeList<PropertyDto>().singleOrNull()
