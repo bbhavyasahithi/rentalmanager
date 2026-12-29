@@ -118,6 +118,9 @@ declare
 begin
     if v_landlord is null then raise exception 'Authentication required' using errcode = '42501'; end if;
     if p_amount is null or p_amount <= 0 then raise exception 'Payment amount must be positive' using errcode = '22023'; end if;
+    if p_amount <> round(p_amount, 2) then
+        raise exception 'Payment amount cannot have more than two decimal places' using errcode = '22023';
+    end if;
     if p_payment_date is null or p_payment_date > (now() at time zone 'Asia/Kolkata')::date then
         raise exception 'Payment date cannot be in the future' using errcode = '22023';
     end if;
