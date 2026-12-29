@@ -19,7 +19,7 @@ insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start
 ('b5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555555',current_date - 1,12000);
 
 insert into public.rent_records (id,landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values
-('c5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','b5555555-5555-4555-8555-555555555555',date_trunc('month',current_date)::date,date_trunc('month',current_date)::date,(date_trunc('month',current_date) + interval '1 month - 1 day')::date,12000,date_trunc('month',current_date)::date + 4);
+('c5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','b5555555-5555-4555-8555-555555555555',date_trunc('month',current_date)::date,date_trunc('month',current_date)::date,(date_trunc('month',current_date) + interval '1 month - 1 day')::date,12000,current_date - 1);
 
 set local role authenticated;
 set local request.jwt.claim.sub = '75555555-5555-4555-8555-555555555555';
