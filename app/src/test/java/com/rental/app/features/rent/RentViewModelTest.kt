@@ -57,6 +57,40 @@ class RentViewModelTest {
         assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
     }
 
+
+    @Test
+    fun slowerRentGenerationCannotReplaceRecordsForNewlySelectedMonth() = runTest(dispatcher) {
+        val generation = CompletableDeferred<Int>()
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String): List<RentRecordDto> =
+                listOf(record(if (month == "2027-01-01") "rent-jan" else "rent-dec", month))
+            override suspend fun getPayments(): List<PaymentDto> = emptyList()
+            override suspend fun getReversals(): List<PaymentReversalDto> = emptyList()
+            override suspend fun generateMonthlyRentRecords(month: String): Int = generation.await()
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?) =
+                error("Not used")
+            override suspend fun reversePayment(paymentId: String, reason: String) = error("Not used")
+        }
+        val viewModel = RentViewModel(repository)
+
+        viewModel.load("2026-12-01")
+        advanceUntilIdle()
+        viewModel.generate()
+        runCurrent()
+        viewModel.shiftMonth(1)
+        advanceUntilIdle()
+
+        assertEquals("2027-01-01", viewModel.state.value.month)
+        assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
+
+        generation.complete(1)
+        advanceUntilIdle()
+
+        assertEquals("2027-01-01", viewModel.state.value.month)
+        assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
+        assertFalse(viewModel.state.value.generating)
+    }
+
     private fun record(id: String, month: String) = RentRecordDto(
         id = id,
         tenancyId = "tenancy-1",
