@@ -5,6 +5,7 @@ import com.rental.app.data.model.PropertyDto
 import com.rental.app.data.model.RoomDto
 import com.rental.app.data.repository.DashboardRepository
 import com.rental.app.data.repository.PropertyRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi

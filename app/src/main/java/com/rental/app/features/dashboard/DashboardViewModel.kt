@@ -2,7 +2,6 @@ package com.rental.app.features.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.rental.app.data.model.DashboardOutstandingItemDto
 import com.rental.app.data.model.DashboardSummaryDto
 import com.rental.app.data.model.PropertyDto
 import com.rental.app.data.repository.DashboardRepository
@@ -65,7 +64,11 @@ class DashboardViewModel(
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
                 if (requestVersion == refreshVersion) {
-                    _state.update { it.copy(loading = false, error = failure.message ?: "Unable to load dashboard.") }
+                    _state.update { it.copy(error = failure.message ?: "Unable to load dashboard.") }
+                }
+            } finally {
+                if (requestVersion == refreshVersion) {
+                    _state.update { it.copy(loading = false) }
                 }
             }
         }
