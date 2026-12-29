@@ -41,7 +41,7 @@ class SupabasePropertyRepository(
             pinCode = pinCode.trim(),
             description = description?.trim()?.ifBlank { null }
         )
-        return client.from("properties").insert(property).decodeSingle()
+        return client.from("properties").insert(property) { select() }.decodeSingle()
     }
 
     override suspend fun updateProperty(property: PropertyDto): PropertyDto {
@@ -49,6 +49,7 @@ class SupabasePropertyRepository(
         val ownerId = landlordId()
         require(property.landlordId == ownerId) { "This property does not belong to the signed-in account." }
         return client.from("properties").update(property) {
+            select()
             filter { eq("id", id) }
         }.decodeSingle()
     }
@@ -69,7 +70,7 @@ class SupabasePropertyRepository(
             roomNumber = roomNumber.trim(),
             floor = floor?.trim()?.ifBlank { null }
         )
-        return client.from("rooms").insert(room).decodeSingle()
+        return client.from("rooms").insert(room) { select() }.decodeSingle()
     }
 
     override suspend fun updateRoom(room: RoomDto): RoomDto {
@@ -77,6 +78,7 @@ class SupabasePropertyRepository(
         val ownerId = landlordId()
         require(room.landlordId == ownerId) { "This room does not belong to the signed-in account." }
         return client.from("rooms").update(room) {
+            select()
             filter { eq("id", id) }
         }.decodeSingle()
     }
