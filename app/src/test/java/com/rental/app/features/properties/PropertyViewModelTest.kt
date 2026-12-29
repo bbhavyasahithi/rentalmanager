@@ -55,6 +55,23 @@ class PropertyViewModelTest {
     }
 
     @Test
+    fun addProperty_retryAfterUncertainResponseReusesRequestId() {
+        repository.failPropertyAfterPersistOnce = true
+        viewModel.addProperty("Home", "12 Main Road", "Hyderabad", "Telangana", "500001")
+        runCurrent()
+        assertFalse(viewModel.state.value.isSaving)
+        assertEquals(1, repository.properties.size)
+        val firstId = repository.properties.single().id
+
+        viewModel.addProperty("Home", "12 Main Road", "Hyderabad", "Telangana", "500001")
+        runCurrent()
+
+        assertEquals(1, repository.properties.size)
+        assertEquals(firstId, viewModel.state.value.properties.single().id)
+        assertEquals(2, repository.addPropertyCalls)
+    }
+
+    @Test
     fun addProperty_rejectsInvalidPinWithoutCallingRepository() {
         viewModel.addProperty("Home", "12 Main Road", "Hyderabad", "Telangana", "01234")
         assertEquals(0, repository.addPropertyCalls)
@@ -118,6 +135,7 @@ private class FakePropertyRepository : PropertyRepository {
     var addPropertyCalls = 0
     var failReads = false
     var failRoomInsert = false
+    var failPropertyAfterPersistOnce = false
 
     override suspend fun getProperties(): List<PropertyDto> {
         if (failReads) error("internal backend details")
@@ -126,11 +144,19 @@ private class FakePropertyRepository : PropertyRepository {
 
     override suspend fun addProperty(requestId: String, name: String, fullAddress: String, city: String, state: String, pinCode: String, description: String?): PropertyDto {
         addPropertyCalls++
-        return PropertyDto(
+        val existing = properties.firstOrNull { it.id == requestId }
+        if (existing != null) return existing
+        val created = PropertyDto(
             id = requestId, landlordId = "landlord-1", name = name,
             fullAddress = fullAddress, city = city, state = state,
             pinCode = pinCode, description = description
-        ).also(properties::add)
+        )
+        properties += created
+        if (failPropertyAfterPersistOnce) {
+            failPropertyAfterPersistOnce = false
+            error("simulated response lost after commit")
+        }
+        return created
     }
 
     override suspend fun updateProperty(property: PropertyDto): PropertyDto {
