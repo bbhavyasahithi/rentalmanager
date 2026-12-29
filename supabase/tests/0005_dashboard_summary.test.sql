@@ -48,7 +48,7 @@ select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->1->>'roomNumber','501','same tenant and month retain a separate second tenancy row');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'status','Overdue','unpaid outstanding tenancy is marked overdue');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'status','Partially paid · Overdue','past-due partially paid balance is marked partially paid and overdue');
-select lives_ok($select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',10000,current_date,'d5555555-5555-4555-8555-555555555557',null,null)$,'remaining balance payment completes the rent record');
+select lives_ok($$select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',10000,current_date,'d5555555-5555-4555-8555-555555555557',null,null)$$,'remaining balance payment completes the rent record');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'collected')::numeric,12000::numeric,'fully paid record contributes all valid payments to collected');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'outstanding')::numeric,6000::numeric,'only the second tenancy remains outstanding after first is paid');
 select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),1,'fully paid record is excluded while unpaid tenancy remains');
