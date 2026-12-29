@@ -74,10 +74,12 @@ internal fun RentRoute(
  var reverseFor by remember { mutableStateOf<String?>(null) }
  var reversalReason by remember { mutableStateOf("") }
  var detailsFor by remember { mutableStateOf<String?>(null) }
+ var targetNotFound by remember { mutableStateOf(false) }
  var detailTenantName by remember { mutableStateOf<String?>(null) }
  var detailLocation by remember { mutableStateOf<String?>(null) }
  LaunchedEffect(targetRecordId, targetMonth) {
   if (targetRecordId != null) {
+   targetNotFound = false
    detailsFor = targetRecordId
    detailTenantName = targetTenantName
    detailLocation = targetLocation
@@ -86,9 +88,13 @@ internal fun RentRoute(
    vm.load()
   }
  }
- LaunchedEffect(state.records, targetRecordId) {
-  if (targetRecordId != null && state.records.any { it.id == targetRecordId }) {
-   detailsFor = targetRecordId
+ LaunchedEffect(state.records, targetRecordId, state.loading, state.error, state.month) {
+  if (targetRecordId != null && !state.loading && state.error == null && state.month.take(7) == (targetMonth ?: state.month).take(7)) {
+   if (state.records.any { it.id == targetRecordId }) {
+    detailsFor = targetRecordId
+   } else {
+    targetNotFound = true
+   }
    onTargetHandled()
   }
  }
@@ -161,6 +167,14 @@ internal fun RentRoute(
     }
    }
   }
+ }
+ if (targetNotFound) {
+  AlertDialog(
+   onDismissRequest = { targetNotFound = false },
+   title = { Text("Rent record unavailable") },
+   text = { Text("This rent record could not be found for the selected billing month, or it is no longer available to this account.") },
+   confirmButton = { TextButton(onClick = { targetNotFound = false }) { Text("Close") } }
+  )
  }
  val detail = summaries.firstOrNull { it.record.id == detailsFor }
  if (detail != null) {
