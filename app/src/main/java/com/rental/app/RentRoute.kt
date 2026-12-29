@@ -109,7 +109,9 @@ internal fun RentRoute(
    onTargetHandled()
   }
  }
- LaunchedEffect(state.message) { if (state.message == "Payment recorded successfully.") paymentFor = null }
+ LaunchedEffect(state.message, state.savingPayment, state.paymentMutationRecordId, paymentFor) {
+  if (!state.savingPayment && state.message == "Payment recorded successfully." && state.paymentMutationRecordId == paymentFor) paymentFor = null
+ }
  val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
  val summaries = vm.summaries()
  val expected = summaries.sumOf { it.record.rentDue }

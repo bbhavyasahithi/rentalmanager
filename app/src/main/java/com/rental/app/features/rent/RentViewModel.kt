@@ -23,6 +23,7 @@ data class RentUiState(
  val generating: Boolean = false,
  val savingPayment: Boolean = false,
  val reversingPayment: Boolean = false,
+ val paymentMutationRecordId: String? = null,
  val error: String? = null,
  val message: String? = null
 )
@@ -91,7 +92,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
   }
   paymentMutationInProgress = true
   viewModelScope.launch {
-   _state.update { it.copy(savingPayment = true, error = null, message = null) }
+   _state.update { it.copy(savingPayment = true, paymentMutationRecordId = recordId, error = null, message = null) }
    try {
     repository.recordPayment(recordId, amount.toDouble(), date, idempotencyKey, method.ifBlank { null }, reference.ifBlank { null })
     val payments = repository.getPayments()

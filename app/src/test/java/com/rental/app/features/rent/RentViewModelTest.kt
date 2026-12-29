@@ -133,6 +133,50 @@ class RentViewModelTest {
         assertFalse(viewModel.state.value.savingPayment)
     }
 
+
+    @Test
+    fun paymentCompletionKeepsItsOriginalRecordContextAfterMonthNavigation() = runTest(dispatcher) {
+        val paymentRequest = CompletableDeferred<PaymentDto>()
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String): List<RentRecordDto> =
+                listOf(record(if (month == "2027-01-01") "rent-jan" else "rent-dec", month))
+            override suspend fun getPayments(): List<PaymentDto> = emptyList()
+            override suspend fun getReversals(): List<PaymentReversalDto> = emptyList()
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?): PaymentDto =
+                paymentRequest.await()
+            override suspend fun reversePayment(paymentId: String, reason: String) = error("Not used")
+        }
+        val viewModel = RentViewModel(repository)
+
+        viewModel.load("2026-12-01")
+        advanceUntilIdle()
+        viewModel.recordPayment("rent-dec", "100.00", LocalDate.now().toString(), "request-1", "Cash", "")
+        runCurrent()
+        viewModel.shiftMonth(1)
+        advanceUntilIdle()
+
+        assertEquals("2027-01-01", viewModel.state.value.month)
+        assertEquals("rent-dec", viewModel.state.value.paymentMutationRecordId)
+
+        paymentRequest.complete(
+            PaymentDto(
+                id = "payment-dec",
+                rentRecordId = "rent-dec",
+                amount = 100.0,
+                paymentDate = LocalDate.now().toString(),
+                method = "Cash",
+                reference = null,
+            )
+        )
+        advanceUntilIdle()
+
+        assertEquals("2027-01-01", viewModel.state.value.month)
+        assertEquals("rent-dec", viewModel.state.value.paymentMutationRecordId)
+        assertEquals("Payment recorded successfully.", viewModel.state.value.message)
+        assertFalse(viewModel.state.value.savingPayment)
+    }
+
     private fun record(id: String, month: String) = RentRecordDto(
         id = id,
         tenancyId = "tenancy-1",
