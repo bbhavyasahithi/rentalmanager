@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Repository checks
+    name: Repository and Android checks
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -27,44 +27,40 @@ jobs:
         run: |
           set -euo pipefail
           test -s README.md
-          echo "README.md exists and is not empty."
-
-          if find . -type f \( -iname '*.env' -o -iname 'service_role*' -o -iname '*secret*' \) -not -path './.git/*' | grep -q .; then
+          test -s settings.gradle.kts
+          test -s app/build.gradle.kts
+          test -s app/src/main/AndroidManifest.xml
+          test -s app/src/main/java/com/rental/app/MainActivity.kt
+          if find . -type f \( -iname '*.env' -o -iname '*service_role*' -o -iname '*secret*' \) -not -path './.git/*' | grep -q .; then
             echo "::error::Potential secret-named files found. Review before merging."
             exit 1
           fi
-          echo "Repository structure check passed."
-
-      - name: Detect Android Gradle project
-        id: detect
-        shell: bash
-        run: |
-          if [ -f ./gradlew ] && find . -maxdepth 3 \( -name '*.gradle' -o -name '*.gradle.kts' \) -print -quit | grep -q .; then
-            echo "android=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "android=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No Android Gradle project found. Android build is skipped until source is added."
-          fi
+          echo "Repository structure checks passed."
 
       - name: Set up JDK 17
-        if: steps.detect.outputs.android == 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
       - name: Build debug APK
-        if: steps.detect.outputs.android == 'true'
-        run: |
-          chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+        run: gradle --no-daemon :app:assembleDebug
 
       - name: Upload debug APK
-        if: steps.detect.outputs.android == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: rentalmanager-debug-apk
-          path: '**/build/outputs/apk/debug/*.apk'
+          path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
