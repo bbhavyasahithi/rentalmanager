@@ -40,7 +40,7 @@ select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',cur
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'propertyCount')::integer,1,'owned property filter is accepted');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'expected')::numeric,12000::numeric,'property filter scopes rent totals');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'tenantName','M5 Tenant','outstanding row includes tenant identity for drill-down');
-select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'status','Overdue','past-due unpaid balance is marked overdue');
+select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'status','Partially paid · Overdue','past-due partially paid balance is marked partially paid and overdue');
 select throws_ok($select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$,'22023','billing month must be the first day');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'expected')::numeric,0::numeric,'empty billing month has zero expected rent');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'collected')::numeric,0::numeric,'empty billing month has zero collected rent');
