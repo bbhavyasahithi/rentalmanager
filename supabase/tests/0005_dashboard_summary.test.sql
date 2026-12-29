@@ -1,0 +1,48 @@
+-- M5 dashboard aggregates, property scope, reversals and landlord isolation.
+begin;
+select plan(12);
+
+insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
+('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m5-a@example.test','',now(),now(),now()),
+('76666666-6666-4666-8666-666666666666','authenticated','authenticated','m5-b@example.test','',now(),now(),now());
+
+insert into public.properties (id,landlord_id,name,full_address,city,state,pin_code) values
+('85555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','M5 A','5 Example Road','Hyderabad','Telangana','500005'),
+('86666666-6666-4666-8666-666666666666','76666666-6666-4666-8666-666666666666','M5 B','6 Example Road','Hyderabad','Telangana','500006');
+insert into public.rooms (id,property_id,landlord_id,room_number) values
+('95555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','501'),
+('95555555-5555-4555-8555-555555555556','85555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','502'),
+('96666666-6666-4666-8666-666666666666','86666666-6666-4666-8666-666666666666','76666666-6666-4666-8666-666666666666','601');
+insert into public.tenants (id,landlord_id,full_name,phone) values
+('a5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','M5 Tenant','9876543215');
+insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start_date,monthly_rent) values
+('b5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555555',current_date - 1,12000);
+
+insert into public.rent_records (id,landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values
+('c5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','b5555555-5555-4555-8555-555555555555',date_trunc('month',current_date)::date,date_trunc('month',current_date)::date,(date_trunc('month',current_date) + interval '1 month - 1 day')::date,12000,date_trunc('month',current_date)::date + 4);
+
+set local role authenticated;
+set local request.jwt.claim.sub = '75555555-5555-4555-8555-555555555555';
+
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'propertyCount')::integer,1,'dashboard counts only landlord A properties');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'roomCount')::integer,2,'dashboard counts each scoped room once');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'occupiedRooms')::integer,1,'inclusive current tenancy marks its room occupied');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'vacantRooms')::integer,1,'room without active tenancy is vacant');
+
+select lives_ok($$select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',3000,current_date,'d5555555-5555-4555-8555-555555555555',null,null)$$,'first partial payment is accepted');
+select lives_ok($$select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',2000,current_date,'d5555555-5555-4555-8555-555555555556',null,null)$$,'second partial payment is accepted');
+select lives_ok($$select public.reverse_rent_payment((select id from public.payments where idempotency_key='d5555555-5555-4555-8555-555555555555'),'Duplicate entry')$$,'reversal is recorded');
+
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'expected')::numeric,12000::numeric,'expected rent is based on selected billing month');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'collected')::numeric,2000::numeric,'reversed payment is excluded from collected total');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'outstanding')::numeric,10000::numeric,'outstanding is derived after reversal');
+select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),1,'outstanding list is at rent-record level');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'propertyCount')::integer,1,'owned property filter is accepted');
+
+select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date,'86666666-6666-4666-8666-666666666666')$$,'P0002','another landlord property filter is rejected');
+
+set local request.jwt.claim.sub = '76666666-6666-4666-8666-666666666666';
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'propertyCount')::integer,1,'landlord B sees only own dashboard scope');
+
+select * from finish();
+rollback;
