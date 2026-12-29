@@ -145,7 +145,12 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
  private fun reversalReasonStateName(paymentId: String) = "pending_reversal_reason_$paymentId"
  fun reversalRequestReason(paymentId: String, proposedReason: String): String {
   val key = reversalReasonStateName(paymentId)
-  return savedStateHandle.get<String>(key) ?: proposedReason.trim().also { savedStateHandle[key] = it }
+  savedStateHandle.get<String>(key)?.let { return it }
+  val cleanReason = proposedReason.trim()
+  // Do not persist an invalid blank reason: the user must be able to correct
+  // the form and submit a valid reason without recreating the ViewModel.
+  if (cleanReason.isNotBlank()) savedStateHandle[key] = cleanReason
+  return cleanReason
  }
  fun reversePayment(paymentId: String, reason: String) {
   if (paymentMutationInProgress || _state.value.savingPayment || _state.value.reversingPayment) return
