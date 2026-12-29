@@ -141,10 +141,9 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
             0 -> DashboardScreen(Modifier.padding(innerPadding))
             1 -> PropertiesRoute(Modifier.padding(innerPadding))
             2 -> TenantsRoute(Modifier.padding(innerPadding))
-            else -> PlaceholderScreen(
-                title = destinations[selectedTab].label,
-                modifier = Modifier.padding(innerPadding)
-            )
+            3 -> TenanciesRoute(Modifier.padding(innerPadding))
+            4 -> RentRoute(Modifier.padding(innerPadding))
+            else -> DashboardScreen(Modifier.padding(innerPadding))
         }
     }
 }
