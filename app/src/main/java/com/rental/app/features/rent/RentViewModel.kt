@@ -72,24 +72,32 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
   val month = _state.value.month
   _state.update { it.copy(generating = true, error = null, message = null) }
   viewModelScope.launch {
-   try {
-    val count = repository.generateMonthlyRentRecords(month)
-    val records = repository.getRentRecords(month)
-    _state.update {
-     if (it.month == month) {
-      it.copy(records = records, generating = false, message = if (count == 0) "No new records were needed." else count.toString() + " rent record(s) generated.")
-     } else {
-      it.copy(generating = false)
-     }
-    }
+   val count = try {
+    repository.generateMonthlyRentRecords(month)
    } catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
     _state.update {
-     if (it.month == month) it.copy(error = failure.message ?: "Unable to generate rent records.")
+     if (it.month == month) it.copy(generating = false, error = failure.message ?: "Unable to generate rent records. Retry is safe for this month.")
+     else it.copy(generating = false)
+    }
+    return@launch
+   }
+
+   // The database uses (tenancy_id, billing_month) uniqueness, so repeating
+   // this RPC after an uncertain response cannot create duplicate rent rows.
+   _state.update {
+    if (it.month == month) it.copy(generating = false, message = if (count == 0) "No new records were needed." else "$count rent record(s) generated.")
+    else it.copy(generating = false)
+   }
+   try {
+    val records = repository.getRentRecords(month)
+    _state.update { if (it.month == month) it.copy(records = records) else it }
+   } catch (refreshFailure: Throwable) {
+    if (refreshFailure is CancellationException) throw refreshFailure
+    _state.update {
+     if (it.month == month) it.copy(error = "Rent generation completed, but records could not be refreshed. Refresh this month; retrying generation is safe.")
      else it
     }
-   } finally {
-    _state.update { it.copy(generating = false) }
    }
   }
  }

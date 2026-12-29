@@ -95,6 +95,72 @@ class RentViewModelTest {
     }
 
 
+
+    @Test
+    fun generationRetryAfterUncertainResponseDoesNotDuplicateRentRecords() = runTest(dispatcher) {
+        val persisted = mutableListOf(record("rent-jan", "2027-01-01"))
+        var generationCalls = 0
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String) = persisted.filter { it.billingMonth == month }
+            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getReversals() = emptyList<PaymentReversalDto>()
+            override suspend fun generateMonthlyRentRecords(month: String): Int {
+                generationCalls += 1
+                if (generationCalls == 1) error("Connection lost after database commit")
+                return 0 // unique tenancy/month constraint makes the retry a no-op
+            }
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?) = error("Not used")
+            override suspend fun reversePayment(paymentId: String, reason: String) = error("Not used")
+        }
+        val viewModel = RentViewModel(repository)
+        viewModel.load("2027-01-01")
+        advanceUntilIdle()
+
+        viewModel.generate()
+        advanceUntilIdle()
+        assertEquals("Connection lost after database commit", viewModel.state.value.error)
+
+        viewModel.generate()
+        advanceUntilIdle()
+
+        assertEquals(2, generationCalls)
+        assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
+        assertEquals("No new records were needed.", viewModel.state.value.message)
+        assertFalse(viewModel.state.value.generating)
+    }
+
+    @Test
+    fun successfulGenerationWithFailedRefreshIsReportedAsCompleted() = runTest(dispatcher) {
+        var generationCalls = 0
+        var reads = 0
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String): List<RentRecordDto> {
+                reads += 1
+                if (reads == 1) return emptyList()
+                error("Refresh unavailable")
+            }
+            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getReversals() = emptyList<PaymentReversalDto>()
+            override suspend fun generateMonthlyRentRecords(month: String): Int {
+                generationCalls += 1
+                return 2
+            }
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?) = error("Not used")
+            override suspend fun reversePayment(paymentId: String, reason: String) = error("Not used")
+        }
+        val viewModel = RentViewModel(repository)
+        viewModel.load("2027-01-01")
+        advanceUntilIdle()
+
+        viewModel.generate()
+        advanceUntilIdle()
+
+        assertEquals(1, generationCalls)
+        assertEquals("2 rent record(s) generated.", viewModel.state.value.message)
+        assertEquals("Rent generation completed, but records could not be refreshed. Refresh this month; retrying generation is safe.", viewModel.state.value.error)
+        assertFalse(viewModel.state.value.generating)
+    }
+
     @Test
     fun paymentRequestKeyIsRestoredFromSavedStateAfterViewModelRecreation() = runTest(dispatcher) {
         val repository = object : RentRepository {
