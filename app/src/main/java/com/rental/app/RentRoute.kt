@@ -219,7 +219,7 @@ internal fun RentRoute(
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
      if (detailTenantId != null) TextButton(onClick = { detailsFor = null; onOpenTenant(detailTenantId!!) }) { Text("Tenant details") }
      TextButton(onClick = { detailsFor = null; onBackToDashboard() }) { Text("Back to dashboard") }
-     if (detail.outstanding > 0.009) TextButton(onClick = { detailsFor = null; paymentFor = detail.record.id }) { Text("Record payment") }
+     if (detail.outstanding > 0.009) TextButton(onClick = { paymentRequestId = UUID.randomUUID().toString(); detailsFor = null; paymentFor = detail.record.id }) { Text("Record payment") }
     }
    }
   )
