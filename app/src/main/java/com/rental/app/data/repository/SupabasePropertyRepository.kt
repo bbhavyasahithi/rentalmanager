@@ -1,0 +1,83 @@
+package com.rental.app.data.repository
+
+import com.rental.app.data.model.PropertyDto
+import com.rental.app.data.model.RoomDto
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.user.UserInfo
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.filter.eq
+
+/**
+ * Property/room persistence. RLS is the security boundary; landlord_id is
+ * populated from the active authenticated session, never from UI input.
+ */
+class SupabasePropertyRepository(
+    private val client: SupabaseClient
+) : PropertyRepository {
+
+    private fun landlordId(): String =
+        client.auth.currentUserOrNull()?.id
+            ?: throw IllegalStateException("Your session has expired. Please sign in again.")
+
+    override suspend fun getProperties(): List<PropertyDto> =
+        client.from("properties").select().decodeList()
+
+    override suspend fun addProperty(
+        name: String,
+        fullAddress: String,
+        city: String,
+        state: String,
+        pinCode: String,
+        description: String?
+    ): PropertyDto {
+        val ownerId = landlordId()
+        val property = PropertyDto(
+            landlordId = ownerId,
+            name = name.trim(),
+            fullAddress = fullAddress.trim(),
+            city = city.trim(),
+            state = state.trim(),
+            pinCode = pinCode.trim(),
+            description = description?.trim()?.ifBlank { null }
+        )
+        return client.from("properties").insert(property).decodeSingle()
+    }
+
+    override suspend fun updateProperty(property: PropertyDto): PropertyDto {
+        val id = property.id ?: throw IllegalArgumentException("Property ID is missing.")
+        val ownerId = landlordId()
+        require(property.landlordId == ownerId) { "This property does not belong to the signed-in account." }
+        return client.from("properties").update(property) {
+            filter { eq("id", id) }
+        }.decodeSingle()
+    }
+
+    override suspend fun getRooms(propertyId: String): List<RoomDto> =
+        client.from("rooms").select {
+            filter { eq("property_id", propertyId) }
+        }.decodeList()
+
+    override suspend fun addRoom(
+        propertyId: String,
+        roomNumber: String,
+        floor: String?
+    ): RoomDto {
+        val room = RoomDto(
+            propertyId = propertyId,
+            landlordId = landlordId(),
+            roomNumber = roomNumber.trim(),
+            floor = floor?.trim()?.ifBlank { null }
+        )
+        return client.from("rooms").insert(room).decodeSingle()
+    }
+
+    override suspend fun updateRoom(room: RoomDto): RoomDto {
+        val id = room.id ?: throw IllegalArgumentException("Room ID is missing.")
+        val ownerId = landlordId()
+        require(room.landlordId == ownerId) { "This room does not belong to the signed-in account." }
+        return client.from("rooms").update(room) {
+            filter { eq("id", id) }
+        }.decodeSingle()
+    }
+}
