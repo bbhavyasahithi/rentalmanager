@@ -288,17 +288,20 @@ class RentViewModelTest {
     @Test
     fun uncertainPaymentRetryReusesSameIdempotencyKeyAfterFormReopen() = runTest(dispatcher) {
         val receivedKeys = mutableListOf<String>()
+        val persistedPayments = mutableListOf<PaymentDto>()
         var paymentCalls = 0
         val repository = object : RentRepository {
             override suspend fun getRentRecords(month: String) = emptyList<RentRecordDto>()
-            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getPayments() = persistedPayments.toList()
             override suspend fun getReversals() = emptyList<PaymentReversalDto>()
             override suspend fun generateMonthlyRentRecords(month: String) = 0
             override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?): PaymentDto {
                 receivedKeys += idempotencyKey
                 paymentCalls += 1
                 if (paymentCalls == 1) error("Connection lost after request")
-                return PaymentDto(id = "payment-1", rentRecordId = rentRecordId, amount = amount, paymentDate = paymentDate, method = method, reference = reference)
+                val payment = PaymentDto(id = "payment-1", rentRecordId = rentRecordId, amount = amount, paymentDate = paymentDate, method = method, reference = reference)
+                persistedPayments.add(payment)
+                return payment
             }
             override suspend fun reversePayment(paymentId: String, reason: String) = error("Not used")
         }
@@ -317,7 +320,7 @@ class RentViewModelTest {
 
         assertEquals(listOf(firstKey, firstKey), receivedKeys)
         assertEquals("Payment recorded successfully.", viewModel.state.value.message)
-        assertEquals(1, viewModel.state.value.payments.size.coerceAtMost(1))
+        assertEquals(1, viewModel.state.value.payments.size)
         assertFalse(viewModel.state.value.savingPayment)
 
         val nextPaymentKey = viewModel.paymentRequestKey("rent-1")
