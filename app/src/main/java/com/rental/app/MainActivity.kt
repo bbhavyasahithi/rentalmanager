@@ -138,12 +138,12 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         when (selectedTab) {
-            0 -> DashboardScreen(Modifier.padding(innerPadding))
+            0 -> DashboardRoute(Modifier.padding(innerPadding))
             1 -> PropertiesRoute(Modifier.padding(innerPadding))
             2 -> TenantsRoute(Modifier.padding(innerPadding))
             3 -> TenanciesRoute(Modifier.padding(innerPadding))
             4 -> RentRoute(Modifier.padding(innerPadding))
-            else -> DashboardScreen(Modifier.padding(innerPadding))
+            else -> DashboardRoute(Modifier.padding(innerPadding))
         }
     }
 }

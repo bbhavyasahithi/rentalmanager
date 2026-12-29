@@ -1,0 +1,163 @@
+package com.rental.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rental.app.data.remote.SupabaseClientProvider
+import com.rental.app.data.repository.SupabaseDashboardRepository
+import com.rental.app.data.repository.SupabasePropertyRepository
+import com.rental.app.features.dashboard.DashboardViewModel
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+internal fun DashboardRoute(modifier: Modifier = Modifier) {
+    val clientResult = remember { SupabaseClientProvider.get() }
+    if (clientResult.isFailure) {
+        Column(modifier.fillMaxSize().padding(24.dp)) {
+            Text("Backend configuration is missing.", color = MaterialTheme.colorScheme.error)
+            Text("Configure Supabase URL and publishable key, then rebuild.")
+        }
+        return
+    }
+    val client = clientResult.getOrThrow()
+    val vm: DashboardViewModel = viewModel(factory = remember(client) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                DashboardViewModel(SupabaseDashboardRepository(client), SupabasePropertyRepository(client)) as T
+        }
+    })
+    val state by vm.state.collectAsState()
+    var propertyMenuExpanded by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { vm.load() }
+    val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
+    val summary = state.summary
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Text("Good day 👋", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("Here’s what’s happening with your rentals.")
+        }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Property scope", fontWeight = FontWeight.SemiBold)
+                    OutlinedButton(onClick = { propertyMenuExpanded = true }) {
+                        Text(state.properties.firstOrNull { it.id == state.selectedPropertyId }?.name ?: "All properties")
+                    }
+                    DropdownMenu(expanded = propertyMenuExpanded, onDismissRequest = { propertyMenuExpanded = false }) {
+                        DropdownMenuItem(text = { Text("All properties") }, onClick = {
+                            propertyMenuExpanded = false
+                            vm.selectProperty(null)
+                        })
+                        state.properties.forEach { property ->
+                            DropdownMenuItem(text = { Text(property.name) }, onClick = {
+                                propertyMenuExpanded = false
+                                vm.selectProperty(property.id)
+                            })
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        OutlinedButton(onClick = { vm.shiftMonth(-1) }) { Text("Previous") }
+                        Text(month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())), fontWeight = FontWeight.SemiBold)
+                        OutlinedButton(onClick = { vm.shiftMonth(1) }) { Text("Next") }
+                    }
+                }
+            }
+        }
+        if (state.loading) item { CircularProgressIndicator() }
+        state.error?.let { message ->
+            item {
+                Text(message, color = MaterialTheme.colorScheme.error)
+                Button(onClick = vm::load) { Text("Retry") }
+            }
+        }
+        if (!state.loading && summary != null) {
+            item {
+                Text("Property & occupancy", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DashboardMetric("Properties", summary.propertyCount.toString(), Modifier.weight(1f))
+                    DashboardMetric("Rooms", summary.roomCount.toString(), Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DashboardMetric("Occupied", summary.occupiedRooms.toString(), Modifier.weight(1f))
+                    DashboardMetric("Vacant", summary.vacantRooms.toString(), Modifier.weight(1f))
+                }
+            }
+            item {
+                Text("Rent overview", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DashboardMetric("Expected", dashboardMoney(summary.expected), Modifier.weight(1f))
+                    DashboardMetric("Collected", dashboardMoney(summary.collected), Modifier.weight(1f))
+                }
+                DashboardMetric("Outstanding", dashboardMoney(summary.outstanding), Modifier.fillMaxWidth())
+            }
+            item {
+                Text("Outstanding rent", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                if (summary.outstandingItems.isEmpty()) {
+                    Text("No outstanding rent for this month and property scope.")
+                }
+            }
+            items(summary.outstandingItems, key = { it.rentRecordId }) { item ->
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(item.tenantName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(item.propertyName + " · Room " + item.roomNumber)
+                        Text("Billing month: " + item.billingMonth.take(7) + " · Due: " + item.dueDate)
+                        Text("Rent " + dashboardMoney(item.rentDue) + " · Paid " + dashboardMoney(item.paid))
+                        Text("Outstanding " + dashboardMoney(item.outstanding), fontWeight = FontWeight.SemiBold)
+                        Text(item.status, color = if (item.status.contains("Overdue")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
+        if (!state.loading && state.properties.isEmpty() && state.error == null) {
+            item { Text("No properties yet. Add a property to start tracking occupancy and rent.") }
+        }
+    }
+}
+
+@Composable
+private fun DashboardMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+private fun dashboardMoney(value: Double): String =
+    "₹" + String.format(Locale("en", "IN"), "%.2f", value)
