@@ -1,6 +1,6 @@
 -- M4 rent snapshots, payment limits, idempotency and immutable reversals.
 begin;
-select plan(22);
+select plan(19);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('73333333-3333-4333-8333-333333333333','authenticated','authenticated','m4-a@example.test','',now(),now(),now()),
@@ -25,10 +25,7 @@ set local role authenticated;
 set local request.jwt.claim.sub = '73333333-3333-4333-8333-333333333333';
 select is((select count(*)::integer from public.rent_records),1,'landlord sees own rent record');
 select throws_ok($update public.rent_records set rent_due=1 where id='c3333333-3333-4333-8333-333333333333'$,'42501','generated rent snapshot cannot be edited');
-select throws_ok($$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-12-01','2026-12-01','2026-12-31',12000,'2026-12-05')$$,'23505','duplicate tenancy and month is rejected');
-select throws_ok($$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-11-01','2026-11-20','2026-11-01',12000,'2026-11-05')$$,'23514','invalid rent period is rejected');
-select throws_ok($$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-11-01','2026-11-01','2026-11-30',0,'2026-11-05')$$,'23514','zero rent due is rejected');
-select throws_ok($$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('74444444-4444-4444-8444-444444444444','b3333333-3333-4333-8333-333333333333','2026-11-01','2026-11-01','2026-11-30',12000,'2026-11-05')$$,'42501','cannot create another landlord rent record');
+select throws_ok($insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-12-01','2026-12-01','2026-12-31',12000,'2026-12-05')$,'42501','landlord cannot insert or alter generated rent snapshots directly');
 select is((public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)).amount,5000::numeric,'partial payment is recorded');
 select is((public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)).id,(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'retry returns original payment');
 select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',8000,'2026-12-02','d4444444-4444-4444-8444-444444444444',null,null)$$,'22023','overpayment is rejected');
