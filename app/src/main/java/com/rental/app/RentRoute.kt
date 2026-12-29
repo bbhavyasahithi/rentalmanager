@@ -31,6 +31,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rental.app.data.remote.SupabaseClientProvider
 import com.rental.app.data.repository.SupabaseRentRepository
@@ -66,7 +68,7 @@ internal fun RentRoute(
  val vm: RentViewModel = viewModel(factory = remember(client) {
   object : ViewModelProvider.Factory {
    @Suppress("UNCHECKED_CAST")
-   override fun <T : ViewModel> create(modelClass: Class<T>): T = RentViewModel(SupabaseRentRepository(client)) as T
+   override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T = RentViewModel(SupabaseRentRepository(client), extras.createSavedStateHandle()) as T
   }
  })
  val state by vm.state.collectAsState()

@@ -1,4 +1,5 @@
 package com.rental.app.features.rent
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rental.app.data.model.PaymentDto
@@ -30,11 +31,10 @@ data class RentUiState(
  val message: String? = null
 )
 data class RentRecordSummary(val record: RentRecordDto, val paid: Double, val outstanding: Double, val status: String)
-class RentViewModel(private val repository: RentRepository) : ViewModel() {
+class RentViewModel(private val repository: RentRepository, private val savedStateHandle: SavedStateHandle = SavedStateHandle()) : ViewModel() {
  private var loadVersion = 0
  private var paymentDataVersion = 0
  private var paymentMutationInProgress = false
- private val pendingPaymentRequestKeys = mutableMapOf<String, String>()
  private val _state = MutableStateFlow(RentUiState())
  val state: StateFlow<RentUiState> = _state.asStateFlow()
  fun load(month: String = _state.value.month) {
@@ -93,7 +93,11 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    }
   }
  }
- fun paymentRequestKey(recordId: String): String = pendingPaymentRequestKeys.getOrPut(recordId) { UUID.randomUUID().toString() }
+ private fun paymentKeyStateName(recordId: String) = "pending_payment_key_$recordId"
+ fun paymentRequestKey(recordId: String): String {
+  val stateName = paymentKeyStateName(recordId)
+  return savedStateHandle.get<String>(stateName) ?: UUID.randomUUID().toString().also { savedStateHandle[stateName] = it }
+ }
  fun recordPayment(recordId: String, amountText: String, date: String, method: String, reference: String, idempotencyKey: String) {
   if (paymentMutationInProgress || _state.value.savingPayment || _state.value.reversingPayment) return
   val amount = amountText.trim().toBigDecimalOrNull()
@@ -110,7 +114,7 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    _state.update { it.copy(savingPayment = true, paymentMutationRecordId = recordId, paymentError = null, error = null, message = null) }
    try {
     repository.recordPayment(recordId, amount.toDouble(), date, idempotencyKey, method.ifBlank { null }, reference.ifBlank { null })
-    pendingPaymentRequestKeys.remove(recordId)
+    savedStateHandle.remove<String>(paymentKeyStateName(recordId))
     _state.update { it.copy(savingPayment = false, message = "Payment recorded successfully.") }
     try {
      val payments = repository.getPayments()
