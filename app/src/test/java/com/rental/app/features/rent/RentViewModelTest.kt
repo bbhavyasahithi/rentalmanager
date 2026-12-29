@@ -177,6 +177,39 @@ class RentViewModelTest {
         assertFalse(viewModel.state.value.savingPayment)
     }
 
+    @Test
+    fun olderMonthLoadCannotOverwriteReversalDataAfterMonthNavigation() = runTest(dispatcher) {
+        val oldLoadReversals = CompletableDeferred<List<PaymentReversalDto>>()
+        val reversal = PaymentReversalDto(id = "reversal-1", paymentId = "payment-1", reason = "Incorrect entry")
+        var reversalReads = 0
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String): List<RentRecordDto> =
+                listOf(record(if (month == "2027-01-01") "rent-jan" else "rent-dec", month))
+            override suspend fun getPayments(): List<PaymentDto> = emptyList()
+            override suspend fun getReversals(): List<PaymentReversalDto> {
+                reversalReads += 1
+                return if (reversalReads == 1) oldLoadReversals.await() else listOf(reversal)
+            }
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?) = error("Not used")
+            override suspend fun reversePayment(paymentId: String, reason: String): PaymentReversalDto = reversal
+        }
+        val viewModel = RentViewModel(repository)
+        viewModel.load("2026-12-01")
+        runCurrent()
+        viewModel.reversePayment("payment-1", "Incorrect entry")
+        runCurrent()
+        viewModel.shiftMonth(1)
+        advanceUntilIdle()
+        assertEquals("2027-01-01", viewModel.state.value.month)
+        assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
+        assertEquals(true, viewModel.isReversed("payment-1"))
+        oldLoadReversals.complete(emptyList())
+        advanceUntilIdle()
+        assertEquals("2027-01-01", viewModel.state.value.month)
+        assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
+        assertEquals(true, viewModel.isReversed("payment-1"))
+    }
     private fun record(id: String, month: String) = RentRecordDto(
         id = id,
         tenancyId = "tenancy-1",
