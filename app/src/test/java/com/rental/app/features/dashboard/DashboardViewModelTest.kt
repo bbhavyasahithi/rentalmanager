@@ -113,6 +113,30 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun reloadingDashboardPreservesSelectedMonthAndPropertyFilter() = runTest(dispatcher) {
+        val dashboardRepository = FakeDashboardRepository()
+        val viewModel = DashboardViewModel(
+            dashboardRepository,
+            FakePropertyRepository(listOf(property("property-a"), property("property-b")))
+        )
+
+        viewModel.load()
+        advanceUntilIdle()
+        viewModel.selectProperty("property-b")
+        advanceUntilIdle()
+        viewModel.shiftMonth(-2)
+        advanceUntilIdle()
+        val retainedMonth = viewModel.state.value.month
+
+        viewModel.load()
+        advanceUntilIdle()
+
+        assertEquals(retainedMonth, viewModel.state.value.month)
+        assertEquals("property-b", viewModel.state.value.selectedPropertyId)
+        assertEquals(retainedMonth to "property-b", dashboardRepository.requests.last())
+    }
+
+    @Test
     fun slowerEarlierRequestCannotOverwriteNewerMonthSelection() = runTest(dispatcher) {
         val firstRequest = CompletableDeferred<DashboardSummaryDto>()
         val dashboardRepository = object : DashboardRepository {

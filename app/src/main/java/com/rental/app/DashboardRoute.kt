@@ -62,7 +62,7 @@ internal fun DashboardRoute(
     val state by vm.state.collectAsState()
     var propertyMenuExpanded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (vm.state.value.summary == null) vm.load()
+        if (vm.state.value.summary == null && !vm.state.value.loading) vm.load()
     }
     val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
     val summary = state.summary
