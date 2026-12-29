@@ -168,12 +168,8 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
                                     this.password = password
                                 }
                             }
-                        } catch (_: Exception) {
-                            message = if (isSignUp) {
-                                "We couldn't create the account. Check the details and try again."
-                            } else {
-                                "Sign-in failed. Check your email and password, then try again."
-                            }
+                        } catch (failure: Exception) {
+                            message = AuthErrorMessage.forFailure(failure, signingUp = isSignUp)
                         } finally {
                             busy = false
                         }

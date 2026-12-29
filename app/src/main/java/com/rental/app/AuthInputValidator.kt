@@ -7,3 +7,16 @@ internal object AuthInputValidator {
 
     fun isValidPassword(password: String): Boolean = password.length >= 8
 }
+
+internal object AuthErrorMessage {
+    fun forFailure(cause: Throwable, signingUp: Boolean): String =
+        when (cause) {
+            is java.io.IOException ->
+                "Connection problem. Check your internet connection and try again."
+            else -> if (signingUp) {
+                "We couldn't create the account. Check the details and try again."
+            } else {
+                "Sign-in failed. Check your email and password, then try again."
+            }
+        }
+}
