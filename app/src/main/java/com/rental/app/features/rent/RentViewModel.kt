@@ -1,9 +1,13 @@
 package com.rental.app.features.rent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.rental.app.data.model.PaymentDto
+import com.rental.app.data.model.PaymentReversalDto
 import com.rental.app.data.model.RentRecordDto
 import com.rental.app.data.repository.RentRepository
+import java.time.LocalDate
 import java.time.YearMonth
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,11 +17,15 @@ import kotlinx.coroutines.launch
 data class RentUiState(
  val month: String = YearMonth.now().toString() + "-01",
  val records: List<RentRecordDto> = emptyList(),
+ val payments: List<PaymentDto> = emptyList(),
+ val reversals: List<PaymentReversalDto> = emptyList(),
  val loading: Boolean = false,
  val generating: Boolean = false,
+ val savingPayment: Boolean = false,
  val error: String? = null,
  val message: String? = null
 )
+data class RentRecordSummary(val record: RentRecordDto, val paid: Double, val outstanding: Double, val status: String)
 class RentViewModel(private val repository: RentRepository) : ViewModel() {
  private val _state = MutableStateFlow(RentUiState())
  val state: StateFlow<RentUiState> = _state.asStateFlow()
@@ -26,7 +34,9 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
   viewModelScope.launch {
    try {
     val records = repository.getRentRecords(month)
-    _state.update { it.copy(records = records, loading = false) }
+    val payments = repository.getPayments()
+    val reversals = repository.getReversals()
+    _state.update { it.copy(records = records, payments = payments, reversals = reversals, loading = false) }
    } catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
     _state.update { it.copy(loading = false, error = failure.message ?: "Unable to load rent records.") }
@@ -52,4 +62,46 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
    }
   }
  }
+ fun recordPayment(recordId: String, amountText: String, date: String, method: String, reference: String) {
+  if (_state.value.savingPayment) return
+  val amount = amountText.trim().toBigDecimalOrNull()
+  if (amount == null || amount <= java.math.BigDecimal.ZERO || amount.scale().coerceAtLeast(0) > 2) {
+   _state.update { it.copy(error = "Enter a positive amount with up to 2 decimal places.") }; return
+  }
+  val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()
+  if (parsedDate == null || parsedDate.isAfter(LocalDate.now())) {
+   _state.update { it.copy(error = "Enter a valid payment date that is not in the future.") }; return
+  }
+  viewModelScope.launch {
+   _state.update { it.copy(savingPayment = true, error = null, message = null) }
+   try {
+    repository.recordPayment(recordId, amount.toDouble(), date, UUID.randomUUID().toString(), method.ifBlank { null }, reference.ifBlank { null })
+    val payments = repository.getPayments()
+    val reversals = repository.getReversals()
+    _state.update { it.copy(payments = payments, reversals = reversals, savingPayment = false, message = "Payment recorded successfully.") }
+   } catch (failure: Throwable) {
+    if (failure is CancellationException) throw failure
+    _state.update { it.copy(savingPayment = false, error = failure.message ?: "Unable to record payment.") }
+   }
+  }
+ }
+ fun summaries(): List<RentRecordSummary> {
+  val current = _state.value
+  val reversed = current.reversals.mapTo(mutableSetOf()) { it.paymentId }
+  return current.records.map { record ->
+   val paid = current.payments.filter { it.rentRecordId == record.id && it.id !in reversed }.sumOf { it.amount }
+   val outstanding = (record.rentDue - paid).coerceAtLeast(0.0)
+   val overdue = outstanding > 0.009 && record.dueDate < LocalDate.now().toString()
+   val status = when {
+    outstanding <= 0.009 -> "Paid"
+    paid > 0.009 && overdue -> "Partially paid · Overdue"
+    paid > 0.009 -> "Partially paid"
+    overdue -> "Overdue"
+    else -> "Unpaid"
+   }
+   RentRecordSummary(record, paid, outstanding, status)
+  }
+ }
+ fun paymentsFor(recordId: String): List<PaymentDto> =
+  _state.value.payments.filter { it.rentRecordId == recordId }.sortedByDescending { it.paymentDate }
 }
