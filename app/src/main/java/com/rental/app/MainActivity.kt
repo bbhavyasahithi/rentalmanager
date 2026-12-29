@@ -109,7 +109,8 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                             signOutError ?: when (selectedTab) {
                                 1 -> "Manage your properties"
                                 2 -> "Manage tenant details"
-                                3 -> "Rent and payments"
+                                3 -> "Manage occupancy"
+                                4 -> "Rent and payments"
                                 else -> "Your rental overview"
                             },
                             style = MaterialTheme.typography.labelMedium,
