@@ -242,7 +242,7 @@ internal fun RentRoute(
    text = {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
      Text("Outstanding: " + money(selected.outstanding))
-     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+     state.paymentError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
      OutlinedTextField(amount, { amount = it }, label = { Text("Amount (Rs)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), singleLine = true)
      OutlinedTextField(paymentDate, { paymentDate = it }, label = { Text("Payment date (YYYY-MM-DD)") }, singleLine = true)
      OutlinedTextField(method, { method = it }, label = { Text("Method (Cash, UPI, Bank)") }, singleLine = true)
@@ -261,7 +261,7 @@ internal fun RentRoute(
    text = {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
      Text("This keeps the original payment in the history and excludes it from the paid balance.")
-     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+     state.reversalError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
      OutlinedTextField(reversalReason, { reversalReason = it }, label = { Text("Reason for reversal") }, minLines = 2)
     }
    },
