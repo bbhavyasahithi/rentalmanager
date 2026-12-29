@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apartment
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.AlertDialog
@@ -77,11 +79,11 @@ private val destinations = listOf(
     AppDestination("Rent", Icons.Default.Payments)
 )
 
-private data class RoomUiModel(val name: String)
+private data class RoomUiModel(var name: String)
 
 private data class PropertyUiModel(
-    val name: String,
-    val address: String,
+    var name: String,
+    var address: String,
     val rooms: SnapshotStateList<RoomUiModel>
 )
 
@@ -201,6 +203,8 @@ private fun PropertiesScreen(modifier: Modifier = Modifier) {
     val properties = remember { mutableStateListOf<PropertyUiModel>() }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     var selectedProperty by remember { mutableStateOf<PropertyUiModel?>(null) }
+    var propertyBeingEdited by remember { mutableStateOf<PropertyUiModel?>(null) }
+    var propertyBeingDeleted by remember { mutableStateOf<PropertyUiModel?>(null) }
 
     if (selectedProperty != null) {
         PropertyDetailsScreen(
@@ -252,13 +256,19 @@ private fun PropertiesScreen(modifier: Modifier = Modifier) {
                         )
                     }
                     items(properties) { property ->
-                        PropertyCard(property = property, onClick = { selectedProperty = property })
+                        PropertyCard(property = property, onClick = { selectedProperty = property }, onEdit = { propertyBeingEdited = property }, onDelete = { propertyBeingDeleted = property })
                     }
                 }
             }
         }
     }
 
+    if (propertyBeingEdited != null) {
+        EditPropertyDialog(propertyBeingEdited!!, onDismiss = { propertyBeingEdited = null }, onSave = { name, address -> propertyBeingEdited!!.name = name.trim(); propertyBeingEdited!!.address = address.trim(); propertyBeingEdited = null })
+    }
+    if (propertyBeingDeleted != null) {
+        ConfirmDeleteDialog(title = "Delete property?", message = "This will permanently remove " + propertyBeingDeleted!!.name + " and its " + propertyBeingDeleted!!.rooms.size + " rooms from this device.", onDismiss = { propertyBeingDeleted = null }, onConfirm = { properties.remove(propertyBeingDeleted); propertyBeingDeleted = null })
+    }
     if (showAddDialog) {
         AddPropertyDialog(
             onDismiss = { showAddDialog = false },
@@ -272,17 +282,17 @@ private fun PropertiesScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PropertyCard(property: PropertyUiModel, onClick: () -> Unit) {
+private fun PropertyCard(property: PropertyUiModel, onClick: () -> Unit, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row {
-                Icon(Icons.Default.Apartment, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(10.dp))
-                Text(property.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Row(modifier = Modifier.weight(1f)) { Icon(Icons.Default.Apartment, contentDescription = null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(10.dp)); Text(property.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Edit property") }
+                IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Delete property") }
             }
             Text(property.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
@@ -301,6 +311,9 @@ private fun PropertyDetailsScreen(
     onBack: () -> Unit
 ) {
     var showAddRoomDialog by rememberSaveable { mutableStateOf(false) }
+    var showEditPropertyDialog by rememberSaveable { mutableStateOf(false) }
+    var roomBeingEdited by remember { mutableStateOf<RoomUiModel?>(null) }
+    var roomBeingDeleted by remember { mutableStateOf<RoomUiModel?>(null) }
 
     Scaffold(
         modifier = modifier,
@@ -322,8 +335,10 @@ private fun PropertyDetailsScreen(
                     Spacer(Modifier.width(6.dp))
                     Text("All properties")
                 }
-                Text(property.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(property.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(modifier = Modifier.weight(1f)) { Text(property.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold); Text(property.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    IconButton(onClick = { showEditPropertyDialog = true }) { Icon(Icons.Default.Edit, contentDescription = "Edit property details") }
+                }
                 Spacer(Modifier.height(4.dp))
                 Text("Rooms (${property.rooms.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             }
@@ -332,12 +347,20 @@ private fun PropertyDetailsScreen(
                     Text("No rooms added yet. Use the + button to add a room.")
                 }
             }
-            items(property.rooms) { room ->
-                RoomCard(room)
+            items(property.rooms) { room -> RoomCard(room, onEdit = { roomBeingEdited = room }, onDelete = { roomBeingDeleted = room })
             }
         }
     }
 
+    if (showEditPropertyDialog) {
+        EditPropertyDialog(property, onDismiss = { showEditPropertyDialog = false }, onSave = { name, address -> property.name = name.trim(); property.address = address.trim(); showEditPropertyDialog = false })
+    }
+    if (roomBeingEdited != null) {
+        EditRoomDialog(roomBeingEdited!!, onDismiss = { roomBeingEdited = null }, onSave = { name -> roomBeingEdited!!.name = name.trim(); roomBeingEdited = null })
+    }
+    if (roomBeingDeleted != null) {
+        ConfirmDeleteDialog(title = "Delete room?", message = "Are you sure you want to delete " + roomBeingDeleted!!.name + "?", onDismiss = { roomBeingDeleted = null }, onConfirm = { property.rooms.remove(roomBeingDeleted); roomBeingDeleted = null })
+    }
     if (showAddRoomDialog) {
         AddRoomDialog(
             onDismiss = { showAddRoomDialog = false },
@@ -350,7 +373,7 @@ private fun PropertyDetailsScreen(
 }
 
 @Composable
-private fun RoomCard(room: RoomUiModel) {
+private fun RoomCard(room: RoomUiModel, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -364,9 +387,31 @@ private fun RoomCard(room: RoomUiModel) {
                 Text(room.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text("No tenant assigned", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text("Vacant", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                Text("Vacant", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                Row { IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Edit room") }; IconButton(onClick = onDelete) { Icon(Icons.Default.Delete, contentDescription = "Delete room") } }
+            }
         }
     }
+}
+
+
+@Composable
+private fun EditPropertyDialog(property: PropertyUiModel, onDismiss: () -> Unit, onSave: (String, String) -> Unit) {
+    var name by rememberSaveable(property) { mutableStateOf(property.name) }
+    var address by rememberSaveable(property) { mutableStateOf(property.address) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Edit property") }, text = { Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Property name") }, singleLine = true, modifier = Modifier.fillMaxWidth()); OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text("Address") }, minLines = 2, modifier = Modifier.fillMaxWidth()) } }, confirmButton = { TextButton(enabled = name.isNotBlank() && address.isNotBlank(), onClick = { onSave(name, address) }) { Text("Save changes") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun EditRoomDialog(room: RoomUiModel, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by rememberSaveable(room) { mutableStateOf(room.name) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Edit room") }, text = { OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Room name or number") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }, confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { onSave(name) }) { Text("Save changes") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun ConfirmDeleteDialog(title: String, message: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss, title = { Text(title) }, text = { Text(message) }, confirmButton = { TextButton(onClick = onConfirm) { Text("Delete") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }
 
 @Composable
