@@ -177,7 +177,8 @@ internal fun RentRoute(
    onDismissRequest = { targetNotFound = false },
    title = { Text("Rent record unavailable") },
    text = { Text("This rent record could not be found for the selected billing month, or it is no longer available to this account.") },
-   confirmButton = { TextButton(onClick = { targetNotFound = false }) { Text("Close") } }
+   confirmButton = { TextButton(onClick = { targetNotFound = false }) { Text("Close") } },
+   dismissButton = { TextButton(onClick = { targetNotFound = false; onBackToDashboard() }) { Text("Back to dashboard") } }
   )
  }
  val detail = summaries.firstOrNull { it.record.id == detailsFor }
