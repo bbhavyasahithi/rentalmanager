@@ -65,7 +65,7 @@ alter table public.payments enable row level security;
 alter table public.payment_reversals enable row level security;
 
 revoke all on table public.rent_records, public.payments, public.payment_reversals from anon, authenticated;
-grant select, insert on table public.rent_records to authenticated;
+grant select on table public.rent_records to authenticated;
 grant select on table public.payments to authenticated;
 grant select on table public.payment_reversals to authenticated;
 
@@ -73,11 +73,6 @@ drop policy if exists rent_records_select_own on public.rent_records;
 create policy rent_records_select_own on public.rent_records for select to authenticated
 using ((select auth.uid()) = landlord_id);
 drop policy if exists rent_records_insert_own on public.rent_records;
-create policy rent_records_insert_own on public.rent_records for insert to authenticated
-with check (
-    (select auth.uid()) = landlord_id
-    and exists (select 1 from public.tenancies t where t.id = tenancy_id and t.landlord_id = (select auth.uid()))
-);
 drop policy if exists rent_records_update_own on public.rent_records;
 
 drop policy if exists payments_select_own on public.payments;
