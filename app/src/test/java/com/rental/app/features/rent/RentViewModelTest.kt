@@ -413,6 +413,25 @@ class RentViewModelTest {
 
 
     @Test
+    fun blankReversalReasonIsNotPersistedAndCanBeCorrected() = runTest(dispatcher) {
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String) = emptyList<RentRecordDto>()
+            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getReversals() = emptyList<PaymentReversalDto>()
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?) = error("Not used")
+            override suspend fun reversePayment(paymentId: String, reason: String): PaymentReversalDto = error("Not used")
+        }
+        val savedValues = mutableMapOf<String, Any?>()
+        val viewModel = RentViewModel(repository, SavedStateHandle(savedValues))
+
+        assertEquals("", viewModel.reversalRequestReason("payment-1", "   "))
+        assertEquals(emptyMap<String, Any?>(), savedValues)
+        assertEquals("Incorrect entry", viewModel.reversalRequestReason("payment-1", " Incorrect entry "))
+        assertEquals("Incorrect entry", savedValues["pending_reversal_reason_payment-1"])
+    }
+
+    @Test
     fun uncertainReversalRetryReusesOriginalReasonAcrossViewModelRecreation() = runTest(dispatcher) {
         var calls = 0
         val receivedReasons = mutableListOf<String>()
