@@ -1,6 +1,6 @@
 -- M5 dashboard aggregates, property scope, reversals and landlord isolation.
 begin;
-select plan(14);
+select plan(18);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m5-a@example.test','',now(),now(),now()),
@@ -38,6 +38,10 @@ select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)-
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'outstanding')::numeric,10000::numeric,'outstanding is derived after reversal');
 select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),1,'outstanding list is at rent-record level');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'propertyCount')::integer,1,'owned property filter is accepted');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'expected')::numeric,12000::numeric,'property filter scopes rent totals');
+select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'tenantName','M5 Tenant','outstanding row includes tenant identity for drill-down');
+select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'status','Overdue','past-due unpaid balance is marked overdue');
+select throws_ok($select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$,'22023','billing month must be the first day');
 
 select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date,'86666666-6666-4666-8666-666666666666')$$,'P0002','another landlord property filter is rejected');
 
