@@ -45,9 +45,12 @@ internal fun AuthGate() {
         val result = SupabaseClientProvider.get()
         result.onSuccess { configuredClient ->
             client = configuredClient
-            configuredClient.auth.sessionStatus.collect {
-                authenticated = configuredClient.auth.currentSessionOrNull() != null
-                initializing = false
+            configuredClient.auth.sessionStatus.collect { status ->
+                // Keep the splash state while the SDK restores its persisted session.
+                if (status::class.simpleName != "Initializing") {
+                    authenticated = configuredClient.auth.currentSessionOrNull() != null
+                    initializing = false
+                }
             }
         }.onFailure {
             configurationError = it.message ?: "Backend configuration is missing."
