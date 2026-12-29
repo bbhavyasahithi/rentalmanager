@@ -20,6 +20,10 @@ insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start
 insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start_date,monthly_rent) values
 ('b5555555-5555-4555-8555-555555555556','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555556',current_date - 2,6000,current_date - 1);
 
+-- Historical tenancy in room 501 must not make the room count twice.
+insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start_date,end_date,monthly_rent) values
+('b5555555-5555-4555-8555-555555555557','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555555',current_date - 10,current_date - 2,11000);
+
 insert into public.rent_records (id,landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values
 ('c5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','b5555555-5555-4555-8555-555555555555',date_trunc('month',current_date)::date,date_trunc('month',current_date)::date,(date_trunc('month',current_date) + interval '1 month - 1 day')::date,12000,current_date - 1);
 insert into public.rent_records (id,landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values
@@ -29,7 +33,7 @@ set local role authenticated;
 set local request.jwt.claim.sub = '75555555-5555-4555-8555-555555555555';
 
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'propertyCount')::integer,1,'dashboard counts only landlord A properties');
-select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'roomCount')::integer,2,'dashboard counts each scoped room once');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'roomCount')::integer,2,'dashboard counts each scoped room once even when a room has historical and current tenancies');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'occupiedRooms')::integer,1,'only the room with a tenancy active today is occupied');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'vacantRooms')::integer,1,'room whose tenancy ended yesterday is vacant today');
 
