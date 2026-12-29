@@ -1,6 +1,6 @@
 -- M3 tenant and tenancy ownership, date and overlap safeguards.
 begin;
-select plan(14);
+select plan(13);
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('71111111-1111-4111-8111-111111111111','authenticated','authenticated','m3-a@example.test','',now(),now(),now()),
 ('72222222-2222-4222-8222-222222222222','authenticated','authenticated','m3-b@example.test','',now(),now(),now());
