@@ -69,8 +69,8 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
  fun generate() {
   if (_state.value.generating) return
   val month = _state.value.month
+  _state.update { it.copy(generating = true, error = null, message = null) }
   viewModelScope.launch {
-   _state.update { it.copy(generating = true, error = null, message = null) }
    try {
     val count = repository.generateMonthlyRentRecords(month)
     val records = repository.getRentRecords(month)
