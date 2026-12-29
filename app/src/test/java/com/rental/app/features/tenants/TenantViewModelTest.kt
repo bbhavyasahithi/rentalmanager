@@ -80,7 +80,15 @@ class TenantViewModelTest {
         override suspend fun getTenant(id: String) = tenants.firstOrNull { it.id == id }
         override suspend fun addTenant(requestId: String, fullName: String, phone: String, email: String?, alternateContact: String?, notes: String?): TenantDto {
             tenants.firstOrNull { it.id == requestId }?.let { return it }
-            return tenant(requestId, fullName).copy(email = email, alternateContact = alternateContact, notes = notes).also { tenants += it }
+            return TenantDto(
+                id = requestId,
+                landlordId = "landlord-1",
+                fullName = fullName,
+                phone = phone,
+                email = email,
+                alternateContact = alternateContact,
+                notes = notes
+            ).also { tenants += it }
         }
         override suspend fun updateTenant(tenant: TenantDto): TenantDto {
             val index = tenants.indexOfFirst { it.id == tenant.id }
