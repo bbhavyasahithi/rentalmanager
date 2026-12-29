@@ -86,7 +86,13 @@ internal fun TenantsRoute(
 
     var targetTenantNotFound by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.loadTenants() }
-    LaunchedEffect(state.tenants, state.isLoading, state.errorMessage, targetTenantId) {
+    LaunchedEffect(targetTenantId) {
+        if (targetTenantId != null) {
+            targetTenantNotFound = false
+            selectedTenant = null
+        }
+    }
+    LaunchedEffect(state.tenants, state.isLoading, state.errorMessage, targetTenantId, state.hasLoaded) {
         if (targetTenantId != null && state.hasLoaded && !state.isLoading && state.errorMessage == null) {
             val target = findDashboardTenantTarget(state.tenants, targetTenantId)
             if (target != null) selectedTenant = target else targetTenantNotFound = true
@@ -165,7 +171,16 @@ internal fun TenantsRoute(
             onDismissRequest = { targetTenantNotFound = false },
             title = { Text("Tenant unavailable") },
             text = { Text("This tenant could not be found or is no longer available to this account.") },
-            confirmButton = { TextButton(onClick = { targetTenantNotFound = false }) { Text("Close") } }
+            confirmButton = {
+                TextButton(onClick = { targetTenantNotFound = false }) { Text("Close") }
+            },
+            dismissButton = {
+                onBackToDashboard?.let { returnToDashboard ->
+                    TextButton(onClick = { targetTenantNotFound = false; returnToDashboard() }) {
+                        Text("Back to dashboard")
+                    }
+                }
+            }
         )
     }
 
