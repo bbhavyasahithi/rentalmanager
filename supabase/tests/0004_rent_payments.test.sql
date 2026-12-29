@@ -1,6 +1,6 @@
 -- M4 rent snapshots, payment limits, idempotency and immutable reversals.
 begin;
-select plan(20);
+select plan(21);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('73333333-3333-4333-8333-333333333333','authenticated','authenticated','m4-a@example.test','',now(),now(),now()),
