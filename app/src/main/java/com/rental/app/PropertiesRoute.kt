@@ -78,6 +78,14 @@ internal fun PropertiesRoute(modifier: Modifier = Modifier) {
     var editingRoom by remember { mutableStateOf<RoomDto?>(null) }
 
     LaunchedEffect(Unit) { vm.loadProperties() }
+    LaunchedEffect(state.saveSuccessCount) {
+        if (state.saveSuccessCount > 0) {
+            addingProperty = false
+            editingProperty = null
+            addingRoom = false
+            editingRoom = null
+        }
+    }
     LaunchedEffect(selectedProperty?.id) {
         selectedProperty?.id?.let(vm::loadRooms)
     }
@@ -168,7 +176,6 @@ internal fun PropertiesRoute(modifier: Modifier = Modifier) {
         onDismiss = { addingProperty = false },
         onSave = { name, address, city, region, pin, description ->
             vm.addProperty(name, address, city, region, pin, description)
-            addingProperty = false
         }
     )
     editingProperty?.let { property ->
@@ -179,26 +186,25 @@ internal fun PropertiesRoute(modifier: Modifier = Modifier) {
             onDismiss = { editingProperty = null },
             onSave = { name, address, city, region, pin, description ->
                 vm.updateProperty(property.copy(name = name, fullAddress = address, city = city, state = region, pinCode = pin, description = description))
-                editingProperty = null
             }
         )
     }
     if (addingRoom) RoomFormDialog(
         title = "Add room",
+        saving = state.isSaving,
         onDismiss = { addingRoom = false },
         onSave = { room, floor ->
             selectedProperty?.id?.let { vm.addRoom(it, room, floor) }
-            addingRoom = false
         }
     )
     editingRoom?.let { room ->
         RoomFormDialog(
             title = "Edit room",
             initial = room,
+            saving = state.isSaving,
             onDismiss = { editingRoom = null },
             onSave = { number, floor ->
                 vm.updateRoom(room.copy(roomNumber = number, floor = floor))
-                editingRoom = null
             }
         )
     }
@@ -223,18 +229,17 @@ private fun PropertyFormDialog(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Property name") }, singleLine = true)
-                OutlinedTextField(address, { address = it }, label = { Text("Full address") }, minLines = 2)
-                OutlinedTextField(city, { city = it }, label = { Text("City") }, singleLine = true)
-                OutlinedTextField(region, { region = it }, label = { Text("State") }, singleLine = true)
-                OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text("PIN code") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text("Property name") }, isError = name.isBlank(), supportingText = { if (name.isBlank()) Text("Property name is required") }, singleLine = true)
+                OutlinedTextField(address, { address = it }, label = { Text("Full address") }, isError = address.isBlank(), supportingText = { if (address.isBlank()) Text("Full address is required") }, minLines = 2)
+                OutlinedTextField(city, { city = it }, label = { Text("City") }, isError = city.isBlank(), supportingText = { if (city.isBlank()) Text("City is required") }, singleLine = true)
+                OutlinedTextField(region, { region = it }, label = { Text("State") }, isError = region.isBlank(), supportingText = { if (region.isBlank()) Text("State is required") }, singleLine = true)
+                OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text("PIN code") }, isError = !pin.matches(Regex("^[1-9][0-9]{5}$")), supportingText = { if (!pin.matches(Regex("^[1-9][0-9]{5}$"))) Text("Enter a valid six-digit Indian PIN code") }, singleLine = true)
                 OutlinedTextField(description, { description = it }, label = { Text("Description (optional)") }, minLines = 2)
             }
         },
         confirmButton = {
             TextButton(
-                enabled = !saving && name.isNotBlank() && address.isNotBlank() && city.isNotBlank() &&
-                    region.isNotBlank() && pin.matches(Regex("^[1-9][0-9]{5}$")),
+                enabled = !saving,
                 onClick = { onSave(name.trim(), address.trim(), city.trim(), region.trim(), pin, description.trim().ifBlank { null }) }
             ) { Text(if (saving) "Saving…" else "Save") }
         },
@@ -246,6 +251,7 @@ private fun PropertyFormDialog(
 private fun RoomFormDialog(
     title: String,
     initial: RoomDto? = null,
+    saving: Boolean,
     onDismiss: () -> Unit,
     onSave: (String, String?) -> Unit
 ) {
@@ -256,13 +262,15 @@ private fun RoomFormDialog(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(number, { number = it }, label = { Text("Room number or name") }, singleLine = true)
+                OutlinedTextField(number, { number = it }, label = { Text("Room number or name") }, isError = number.isBlank(), supportingText = { if (number.isBlank()) Text("Room number or name is required") }, singleLine = true)
                 OutlinedTextField(floor, { floor = it }, label = { Text("Floor (optional)") }, singleLine = true)
             }
         },
         confirmButton = {
-            TextButton(enabled = number.isNotBlank(), onClick = { onSave(number.trim(), floor.trim().ifBlank { null }) }) { Text("Save") }
+            TextButton(enabled = !saving && number.trim().isNotBlank(), onClick = { onSave(number.trim(), floor.trim().ifBlank { null }) }) {
+                Text(if (saving) "Saving…" else "Save")
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") } }
     )
 }

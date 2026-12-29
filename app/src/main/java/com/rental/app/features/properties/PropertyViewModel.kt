@@ -16,7 +16,9 @@ data class PropertyUiState(
     val roomsByProperty: Map<String, List<RoomDto>> = emptyMap(),
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val successMessage: String? = null,
+    val saveSuccessCount: Int = 0
 )
 
 class PropertyViewModel(
@@ -59,7 +61,7 @@ class PropertyViewModel(
             runCatching {
                 repository.addProperty(name, fullAddress, city, state, pinCode, description)
             }.onSuccess { created ->
-                _state.update { it.copy(properties = it.properties + created, isSaving = false) }
+                _state.update { it.copy(properties = it.properties + created, isSaving = false, successMessage = "Property saved successfully.", saveSuccessCount = it.saveSuccessCount + 1) }
             }.onFailure { failure ->
                 _state.update { it.copy(isSaving = false, errorMessage = friendlyMessage(failure)) }
             }
@@ -74,7 +76,9 @@ class PropertyViewModel(
                     _state.update { current ->
                         current.copy(
                             properties = current.properties.map { if (it.id == updated.id) updated else it },
-                            isSaving = false
+                            isSaving = false,
+                            successMessage = "Property updated successfully.",
+                            saveSuccessCount = current.saveSuccessCount + 1
                         )
                     }
                 }
@@ -98,7 +102,7 @@ class PropertyViewModel(
     }
 
     fun addRoom(propertyId: String, roomNumber: String, floor: String? = null) {
-        if (roomNumber.isBlank()) {
+        if (roomNumber.trim().isBlank()) {
             _state.update { it.copy(errorMessage = "Enter a room name or number.") }
             return
         }
@@ -110,7 +114,9 @@ class PropertyViewModel(
                         val existing = current.roomsByProperty[propertyId].orEmpty()
                         current.copy(
                             roomsByProperty = current.roomsByProperty + (propertyId to (existing + room)),
-                            isSaving = false
+                            isSaving = false,
+                            successMessage = "Room added successfully.",
+                            saveSuccessCount = current.saveSuccessCount + 1
                         )
                     }
                 }
@@ -130,7 +136,9 @@ class PropertyViewModel(
                         current.copy(
                             roomsByProperty = current.roomsByProperty +
                                 (updated.propertyId to existing.map { if (it.id == updated.id) updated else it }),
-                            isSaving = false
+                            isSaving = false,
+                            successMessage = "Room updated successfully.",
+                            saveSuccessCount = current.saveSuccessCount + 1
                         )
                     }
                 }
@@ -144,9 +152,17 @@ class PropertyViewModel(
         _state.update { it.copy(errorMessage = null) }
     }
 
-    private fun friendlyMessage(failure: Throwable): String =
-        when (failure) {
-            is java.io.IOException -> "Network issue. Check your connection and try again."
-            else -> "We couldn't save or load this information. Please try again."
+    private fun friendlyMessage(failure: Throwable): String {
+        val details = failure.message.orEmpty()
+        return when {
+            failure is java.io.IOException ->
+                "Network issue. Check your connection and try again. Your entries are still here."
+            details.contains("23505") || details.contains("duplicate key", ignoreCase = true) ||
+                details.contains("unique constraint", ignoreCase = true) ->
+                "That room number is already used in this property. Choose a different one."
+            details.contains("42501") || details.contains("permission", ignoreCase = true) ->
+                "You don't have permission to change this record."
+            else -> "We couldn't save or load this information. Please try again. Your entries are still here."
         }
+    }
 }
