@@ -1,6 +1,6 @@
 -- M4 rent snapshots, payment limits, idempotency and immutable reversals.
 begin;
-select plan(20);
+select plan(30);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('73333333-3333-4333-8333-333333333333','authenticated','authenticated','m4-a@example.test','',now(),now(),now()),
@@ -41,7 +41,23 @@ select throws_ok($$$1 from public.payment_reversals$$,'42501','reversal deletion
 
 select is(public.generate_monthly_rent_records('2026-12-01'),0,'existing rent snapshot is not duplicated');
 select throws_ok($$$1 public.generate_monthly_rent_records('2026-12-02')$$,'22023','billing month must be first of month');
-select is(public.generate_monthly_rent_records('2027-01-01'),0,'no eligible tenancy means no rent record is generated');
+select is(public.generate_monthly_rent_records('2027-01-01'),1,'active tenancy generates a full-month rent record');
+select is((select due_date from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-01-01'),'2027-01-05'::date,'January full-month rent is due on the fifth');
+
+update public.tenancies set start_date='2027-03-12', end_date=null where id='b3333333-3333-4333-8333-333333333333';
+select is(public.generate_monthly_rent_records('2027-03-01'),1,'partial first month generates a rent snapshot');
+select is((select rent_due from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-03-01'),7741.94::numeric,'partial first month is prorated inclusively and rounded to two decimals');
+select is((select due_date from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-03-01'),'2027-03-12'::date,'partial first month is due on move-in date when after the fifth');
+
+update public.tenancies set start_date='2026-01-01', end_date='2027-04-12' where id='b3333333-3333-4333-8333-333333333333';
+select is(public.generate_monthly_rent_records('2027-04-01'),1,'partial final month generates a rent snapshot');
+select is((select rent_due from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-04-01'),4800::numeric,'partial final month is prorated inclusively');
+select is((select due_date from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-04-01'),'2027-04-12'::date,'partial final month is due on move-out date when after the fifth');
+
+update public.tenancies set start_date='2027-05-12', end_date='2027-05-20' where id='b3333333-3333-4333-8333-333333333333';
+select is(public.generate_monthly_rent_records('2027-05-01'),1,'tenancy beginning and ending in one month generates one snapshot');
+select is((select rent_due from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-05-01'),3483.87::numeric,'same-month partial rent counts both boundary dates');
+select is((select due_date from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-05-01'),'2027-05-20'::date,'same-month partial rent uses the later move-out due date');
 select is((select count(*)::integer from public.rent_records where billing_month='2026-12-01'),1,'rent generation remains idempotent');
 select is((select due_date from public.rent_records where id='c3333333-3333-4333-8333-333333333333'),'2026-12-05'::date,'full-month due date is the fifth');
 
