@@ -41,6 +41,7 @@ import java.util.Locale
 @Composable
 internal fun DashboardRoute(
     modifier: Modifier = Modifier,
+    refreshKey: Int = 0,
     onOpenRentRecord: (recordId: String, tenancyId: String, tenantId: String, month: String, tenantName: String, location: String) -> Unit = { _, _, _, _, _, _ -> }
 ) {
     val clientResult = remember { SupabaseClientProvider.get() }
@@ -61,8 +62,8 @@ internal fun DashboardRoute(
     })
     val state by vm.state.collectAsState()
     var propertyMenuExpanded by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (vm.state.value.summary == null && !vm.state.value.loading) vm.load()
+    LaunchedEffect(refreshKey) {
+        if (!vm.state.value.loading) vm.load()
     }
     val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
     val summary = state.summary

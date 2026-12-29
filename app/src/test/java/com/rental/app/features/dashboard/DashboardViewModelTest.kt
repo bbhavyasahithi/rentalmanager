@@ -137,6 +137,33 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun returningFromRentOrTenantDetailsRefreshesDataWithoutLosingDashboardFilters() = runTest(dispatcher) {
+        val dashboardRepository = FakeDashboardRepository()
+        val viewModel = DashboardViewModel(
+            dashboardRepository,
+            FakePropertyRepository(listOf(property("property-a"), property("property-b")))
+        )
+
+        viewModel.load()
+        advanceUntilIdle()
+        viewModel.selectProperty("property-b")
+        advanceUntilIdle()
+        viewModel.shiftMonth(-1)
+        advanceUntilIdle()
+        val retainedMonth = viewModel.state.value.month
+
+        // Returning to the dashboard asks the existing Activity-scoped ViewModel to reload.
+        dashboardRepository.nextExpected = 9000.0
+        viewModel.load()
+        advanceUntilIdle()
+
+        assertEquals(retainedMonth, viewModel.state.value.month)
+        assertEquals("property-b", viewModel.state.value.selectedPropertyId)
+        assertEquals(retainedMonth to "property-b", dashboardRepository.requests.last())
+        assertEquals(9000.0, viewModel.state.value.summary?.expected ?: 0.0, 0.001)
+    }
+
+    @Test
     fun slowerEarlierRequestCannotOverwriteNewerMonthSelection() = runTest(dispatcher) {
         val firstRequest = CompletableDeferred<DashboardSummaryDto>()
         val dashboardRepository = object : DashboardRepository {
@@ -201,6 +228,7 @@ class DashboardViewModelTest {
         private val fail: Boolean = false
     ) : DashboardRepository {
         val requests = mutableListOf<Pair<String, String?>>()
+        var nextExpected = 12000.0
 
         override suspend fun getSummary(
             billingMonth: String,
@@ -213,9 +241,9 @@ class DashboardViewModelTest {
                 roomCount = 8,
                 occupiedRooms = 5,
                 vacantRooms = 3,
-                expected = 12000.0,
+                expected = nextExpected,
                 collected = 7000.0,
-                outstanding = 5000.0
+                outstanding = nextExpected - 7000.0
             )
         }
     }

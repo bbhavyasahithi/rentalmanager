@@ -94,6 +94,7 @@ private class PropertyUiModel(name: String, address: String, val rooms: Snapshot
 @Composable
 internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Unit = {}) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var dashboardRefreshVersion by rememberSaveable { mutableIntStateOf(0) }
     var dashboardRentRecordId by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentTenancyId by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentTenantId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -149,6 +150,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
         when (selectedTab) {
             0 -> DashboardRoute(
                 modifier = Modifier.padding(innerPadding),
+                refreshKey = dashboardRefreshVersion,
                 onOpenRentRecord = { recordId, tenancyId, tenantId, month, tenantName, location ->
                     dashboardRentRecordId = recordId
                     dashboardRentTenancyId = tenancyId
@@ -164,7 +166,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                 modifier = Modifier.padding(innerPadding),
                 targetTenantId = selectedTenantTargetId,
                 onTargetHandled = { selectedTenantTargetId = null },
-                onBackToDashboard = if (openedTenantFromDashboard) ({ selectedTab = 0; openedTenantFromDashboard = false }) else null
+                onBackToDashboard = if (openedTenantFromDashboard) ({ dashboardRefreshVersion += 1; selectedTab = 0; openedTenantFromDashboard = false }) else null
             )
             3 -> TenanciesRoute(Modifier.padding(innerPadding))
             4 -> RentRoute(
@@ -175,7 +177,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                 targetMonth = dashboardRentMonth,
                 targetTenantName = dashboardTenantName,
                 targetLocation = dashboardRentLocation,
-                onBackToDashboard = { selectedTab = 0 },
+                onBackToDashboard = { dashboardRefreshVersion += 1; selectedTab = 0 },
                 onOpenTenant = { tenantId -> selectedTenantTargetId = tenantId; openedTenantFromDashboard = true; selectedTab = 2 },
                 onTargetHandled = { dashboardRentRecordId = null; dashboardRentTenancyId = null; dashboardRentTenantId = null; dashboardRentMonth = null; dashboardTenantName = null; dashboardRentLocation = null }
             )
