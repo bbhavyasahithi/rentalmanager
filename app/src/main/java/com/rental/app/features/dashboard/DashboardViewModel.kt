@@ -28,6 +28,7 @@ class DashboardViewModel(
     private val dashboardRepository: DashboardRepository,
     private val propertyRepository: PropertyRepository
 ) : ViewModel() {
+    private var refreshVersion = 0
     private val _state = MutableStateFlow(DashboardUiState())
     val state: StateFlow<DashboardUiState> = _state.asStateFlow()
 
@@ -48,7 +49,7 @@ class DashboardViewModel(
     }
 
     private fun refresh(loadProperties: Boolean) {
-        if (_state.value.loading) return
+        val requestVersion = ++refreshVersion
         val snapshot = _state.value
         _state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
@@ -56,12 +57,16 @@ class DashboardViewModel(
                 val properties = if (loadProperties) propertyRepository.getProperties() else snapshot.properties
                 val selectedId = snapshot.selectedPropertyId?.takeIf { id -> properties.any { it.id == id } }
                 val summary = dashboardRepository.getSummary(snapshot.month, selectedId)
-                _state.update {
-                    it.copy(properties = properties, selectedPropertyId = selectedId, summary = summary, loading = false)
+                if (requestVersion == refreshVersion) {
+                    _state.update {
+                        it.copy(properties = properties, selectedPropertyId = selectedId, summary = summary, loading = false)
+                    }
                 }
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
-                _state.update { it.copy(loading = false, error = failure.message ?: "Unable to load dashboard.") }
+                if (requestVersion == refreshVersion) {
+                    _state.update { it.copy(loading = false, error = failure.message ?: "Unable to load dashboard.") }
+                }
             }
         }
     }
