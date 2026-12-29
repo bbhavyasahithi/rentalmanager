@@ -81,6 +81,7 @@ internal fun RentRoute(
  var detailsFor by remember { mutableStateOf<String?>(null) }
  var targetNotFound by remember { mutableStateOf(false) }
  var detailTenantName by remember { mutableStateOf<String?>(null) }
+ var detailTenantId by remember { mutableStateOf<String?>(null) }
  var detailLocation by remember { mutableStateOf<String?>(null) }
  var initialLoadStarted by remember { mutableStateOf(false) }
  LaunchedEffect(targetRecordId, targetMonth) {
@@ -89,6 +90,7 @@ internal fun RentRoute(
    targetNotFound = false
    detailsFor = targetRecordId
    detailTenantName = targetTenantName
+   detailTenantId = targetTenantId
    detailLocation = targetLocation
    vm.load(targetMonth ?: vm.state.value.month)
   } else if (targetMonth == null && !initialLoadStarted) {
@@ -215,7 +217,7 @@ internal fun RentRoute(
    confirmButton = { TextButton(onClick = { detailsFor = null }) { Text("Close") } },
    dismissButton = {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-     if (targetTenantId != null) TextButton(onClick = { detailsFor = null; onOpenTenant(targetTenantId) }) { Text("Tenant details") }
+     if (detailTenantId != null) TextButton(onClick = { detailsFor = null; onOpenTenant(detailTenantId!!) }) { Text("Tenant details") }
      TextButton(onClick = { detailsFor = null; onBackToDashboard() }) { Text("Back to dashboard") }
      if (detail.outstanding > 0.009) TextButton(onClick = { detailsFor = null; paymentFor = detail.record.id }) { Text("Record payment") }
     }
