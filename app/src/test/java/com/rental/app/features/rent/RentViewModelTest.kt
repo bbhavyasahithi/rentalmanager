@@ -126,7 +126,6 @@ class RentViewModelTest {
                 paymentDate = LocalDate.now().toString(),
                 method = "Cash",
                 reference = null,
-                idempotencyKey = "request-1"
             )
         )
         advanceUntilIdle()
