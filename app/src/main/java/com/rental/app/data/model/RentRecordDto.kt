@@ -11,3 +11,18 @@ data class RentRecordDto(
  @SerialName("rent_due") val rentDue: Double,
  @SerialName("due_date") val dueDate: String
 )
+@Serializable
+data class PaymentDto(
+ val id: String,
+ @SerialName("rent_record_id") val rentRecordId: String,
+ val amount: Double,
+ @SerialName("payment_date") val paymentDate: String,
+ val method: String? = null,
+ val reference: String? = null
+)
+@Serializable
+data class PaymentReversalDto(
+ val id: String,
+ @SerialName("payment_id") val paymentId: String,
+ val reason: String
+)

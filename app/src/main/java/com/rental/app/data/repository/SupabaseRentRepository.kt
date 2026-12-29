@@ -1,4 +1,6 @@
 package com.rental.app.data.repository
+import com.rental.app.data.model.PaymentDto
+import com.rental.app.data.model.PaymentReversalDto
 import com.rental.app.data.model.RentRecordDto
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
@@ -13,10 +15,27 @@ class SupabaseRentRepository(private val client: SupabaseClient) : RentRepositor
   requireSession()
   return client.from("rent_records").select { filter { eq("billing_month", month) } }.decodeList()
  }
+ override suspend fun getPayments(): List<PaymentDto> {
+  requireSession()
+  return client.from("payments").select().decodeList()
+ }
+ override suspend fun getReversals(): List<PaymentReversalDto> {
+  requireSession()
+  return client.from("payment_reversals").select().decodeList()
+ }
  override suspend fun generateMonthlyRentRecords(month: String): Int {
   requireSession()
-  return client.postgrest.rpc("generate_monthly_rent_records", buildJsonObject {
-   put("p_billing_month", month)
-  }).decodeAs<Int>()
+  return client.postgrest.rpc("generate_monthly_rent_records", buildJsonObject { put("p_billing_month", month) }).decodeAs<Int>()
+ }
+ override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?): PaymentDto {
+  requireSession()
+  return client.postgrest.rpc("record_rent_payment", buildJsonObject {
+   put("p_rent_record_id", rentRecordId)
+   put("p_amount", amount)
+   put("p_payment_date", paymentDate)
+   put("p_idempotency_key", idempotencyKey)
+   put("p_method", method)
+   put("p_reference", reference)
+  }).decodeAs<PaymentDto>()
  }
 }
