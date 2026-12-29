@@ -51,7 +51,7 @@ class DashboardViewModel(
     private fun refresh(loadProperties: Boolean) {
         val requestVersion = ++refreshVersion
         val snapshot = _state.value
-        _state.update { it.copy(loading = true, error = null) }
+        _state.update { it.copy(loading = true, error = null, summary = null) }
         viewModelScope.launch {
             try {
                 val properties = if (loadProperties) propertyRepository.getProperties() else snapshot.properties

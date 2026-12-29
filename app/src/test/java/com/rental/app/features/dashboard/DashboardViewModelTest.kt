@@ -238,6 +238,36 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun failedRefreshClearsPreviouslyDisplayedSummary() = runTest(dispatcher) {
+        var shouldFail = false
+        val dashboardRepository = object : DashboardRepository {
+            override suspend fun getSummary(
+                billingMonth: String,
+                propertyId: String?
+            ): DashboardSummaryDto {
+                if (shouldFail) error("Dashboard unavailable")
+                return DashboardSummaryDto(expected = 12000.0)
+            }
+        }
+        val viewModel = DashboardViewModel(
+            dashboardRepository,
+            FakePropertyRepository(listOf(property("property-a")))
+        )
+
+        viewModel.load()
+        advanceUntilIdle()
+        assertEquals(12000.0, viewModel.state.value.summary?.expected ?: 0.0, 0.001)
+
+        shouldFail = true
+        viewModel.shiftMonth(1)
+        advanceUntilIdle()
+
+        assertNull(viewModel.state.value.summary)
+        assertEquals("Dashboard unavailable", viewModel.state.value.error)
+        assertFalse(viewModel.state.value.loading)
+    }
+
+    @Test
     fun repositoryFailureIsShownAndLoadingStops() = runTest(dispatcher) {
         val dashboardRepository = FakeDashboardRepository(fail = true)
         val viewModel = DashboardViewModel(
