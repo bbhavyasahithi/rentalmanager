@@ -1,0 +1,69 @@
+package com.rental.app.features.rent
+
+import com.rental.app.data.model.PaymentDto
+import com.rental.app.data.model.PaymentReversalDto
+import com.rental.app.data.model.RentRecordDto
+import com.rental.app.data.repository.RentRepository
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RentViewModelTest {
+    private val dispatcher = StandardTestDispatcher()
+
+    @Before fun setUp() { Dispatchers.setMain(dispatcher) }
+    @After fun tearDown() { Dispatchers.resetMain() }
+
+    @Test
+    fun slowerPreviousMonthLoadCannotReplaceNewerMonthRecords() = runTest(dispatcher) {
+        val previousMonth = CompletableDeferred<List<RentRecordDto>>()
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String): List<RentRecordDto> =
+                if (month == "2026-12-01") previousMonth.await() else listOf(record("rent-jan", "2027-01-01"))
+            override suspend fun getPayments(): List<PaymentDto> = emptyList()
+            override suspend fun getReversals(): List<PaymentReversalDto> = emptyList()
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?) =
+                error("Not used")
+            override suspend fun reversePayment(paymentId: String, reason: String) = error("Not used")
+        }
+        val viewModel = RentViewModel(repository)
+
+        viewModel.load("2026-12-01")
+        runCurrent()
+        viewModel.load("2027-01-01")
+        advanceUntilIdle()
+
+        assertEquals("2027-01-01", viewModel.state.value.month)
+        assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
+        assertFalse(viewModel.state.value.loading)
+
+        previousMonth.complete(listOf(record("rent-dec", "2026-12-01")))
+        advanceUntilIdle()
+
+        assertEquals("2027-01-01", viewModel.state.value.month)
+        assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
+    }
+
+    private fun record(id: String, month: String) = RentRecordDto(
+        id = id,
+        tenancyId = "tenancy-1",
+        billingMonth = month,
+        periodStart = month,
+        periodEnd = month,
+        rentDue = 1000.0,
+        dueDate = month
+    )
+}

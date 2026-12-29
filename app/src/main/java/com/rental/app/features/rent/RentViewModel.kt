@@ -28,19 +28,25 @@ data class RentUiState(
 )
 data class RentRecordSummary(val record: RentRecordDto, val paid: Double, val outstanding: Double, val status: String)
 class RentViewModel(private val repository: RentRepository) : ViewModel() {
+ private var loadVersion = 0
  private val _state = MutableStateFlow(RentUiState())
  val state: StateFlow<RentUiState> = _state.asStateFlow()
  fun load(month: String = _state.value.month) {
+  val requestVersion = ++loadVersion
   _state.update { it.copy(month = month, loading = true, error = null, message = null) }
   viewModelScope.launch {
    try {
     val records = repository.getRentRecords(month)
     val payments = repository.getPayments()
     val reversals = repository.getReversals()
-    _state.update { it.copy(records = records, payments = payments, reversals = reversals, loading = false) }
+    if (requestVersion == loadVersion) {
+     _state.update { it.copy(records = records, payments = payments, reversals = reversals, loading = false) }
+    }
    } catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
-    _state.update { it.copy(loading = false, error = failure.message ?: "Unable to load rent records.") }
+    if (requestVersion == loadVersion) {
+     _state.update { it.copy(loading = false, error = failure.message ?: "Unable to load rent records.") }
+    }
    }
   }
  }
