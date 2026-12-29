@@ -1,6 +1,6 @@
 -- M5 dashboard aggregates, property scope, reversals and landlord isolation.
 begin;
-select plan(19);
+select plan(23);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m5-a@example.test','',now(),now(),now()),
@@ -41,7 +41,11 @@ select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'expected')::numeric,12000::numeric,'property filter scopes rent totals');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'tenantName','M5 Tenant','outstanding row includes tenant identity for drill-down');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'status','Overdue','past-due unpaid balance is marked overdue');
-select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$$,'22023','billing month must be the first day');
+select throws_ok($select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$,'22023','billing month must be the first day');
+select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'expected')::numeric,0::numeric,'empty billing month has zero expected rent');
+select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'collected')::numeric,0::numeric,'empty billing month has zero collected rent');
+select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'outstanding')::numeric,0::numeric,'empty billing month has zero outstanding rent');
+select is(jsonb_array_length(public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->'outstandingItems'),0,'empty billing month has no outstanding items');
 
 reset role;
 set local role anon;
