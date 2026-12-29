@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Repository and Android checks
+    name: Repository, unit, UI and journey tests
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -31,7 +31,7 @@ jobs:
           test -s app/build.gradle.kts
           test -s app/src/main/AndroidManifest.xml
           test -s app/src/main/java/com/rental/app/MainActivity.kt
-          if find . -type f \( -iname '*.env' -o -iname '*service_role*' -o -iname '*secret*' \) -not -path './.git/*' | grep -q .; then
+          if find . -type f \\( -iname '*.env' -o -iname '*service_role*' -o -iname '*secret*' \\) -not -path './.git/*' | grep -q .; then
             echo "::error::Potential secret-named files found. Review before merging."
             exit 1
           fi
@@ -57,7 +57,20 @@ jobs:
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null || true
 
       - name: Install Android SDK packages
-        run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0"
+        run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "platforms;android-35" "system-images;android-35;google_apis;x86_64"
+
+      - name: Run local unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
+
+      - name: Run Compose UI tests on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
 
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
@@ -68,4 +81,15 @@ jobs:
           name: rentalmanager-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Android test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rentalmanager-test-reports
+          path: |
+            app/build/reports/tests/
+            app/build/outputs/androidTest-results/
+          if-no-files-found: ignore
           retention-days: 14
