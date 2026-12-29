@@ -107,23 +107,9 @@ class RentViewModel(private val repository: RentRepository) : ViewModel() {
  }
  fun isReversed(paymentId: String): Boolean = _state.value.reversals.any { it.paymentId == paymentId }
  fun reversalReason(paymentId: String): String? = _state.value.reversals.firstOrNull { it.paymentId == paymentId }?.reason
- fun summaries(): List<RentRecordSummary> {
-  val current = _state.value
-  val reversed = current.reversals.mapTo(mutableSetOf()) { it.paymentId }
-  return current.records.map { record ->
-   val paid = current.payments.filter { it.rentRecordId == record.id && it.id !in reversed }.sumOf { it.amount }
-   val outstanding = (record.rentDue - paid).coerceAtLeast(0.0)
-   val overdue = outstanding > 0.009 && record.dueDate < LocalDate.now().toString()
-   val status = when {
-    outstanding <= 0.009 -> "Paid"
-    paid > 0.009 && overdue -> "Partially paid · Overdue"
-    paid > 0.009 -> "Partially paid"
-    overdue -> "Overdue"
-    else -> "Unpaid"
-   }
-   RentRecordSummary(record, paid, outstanding, status)
-  }
- }
+ fun summaries(): List<RentRecordSummary> =
+  RentBalanceCalculator.summarize(_state.value.records, _state.value.payments, _state.value.reversals)
+
  fun paymentsFor(recordId: String): List<PaymentDto> =
   _state.value.payments.filter { it.rentRecordId == recordId }.sortedByDescending { it.paymentDate }
 }
