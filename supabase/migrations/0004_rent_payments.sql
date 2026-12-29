@@ -197,6 +197,8 @@ set search_path = ''
 as $$
 declare
     v_landlord uuid := auth.uid();
+    v_rent_record_id uuid;
+    v_rent public.rent_records%rowtype;
     v_payment public.payments%rowtype;
     v_existing public.payment_reversals%rowtype;
     v_result public.payment_reversals%rowtype;
@@ -205,6 +207,20 @@ begin
     if p_reason is null or char_length(btrim(p_reason)) = 0 then
         raise exception 'A reversal reason is required' using errcode = '22023';
     end if;
+
+    -- Keep the same lock order as record_rent_payment: rent record first,
+    -- then payment. This serializes a reversal with balance-changing payments
+    -- for the same bill and avoids a payment/rent lock-order deadlock.
+    select rent_record_id into v_rent_record_id
+    from public.payments
+    where id = p_payment_id and landlord_id = v_landlord;
+    if not found then raise exception 'Payment not found' using errcode = 'P0002'; end if;
+
+    select * into v_rent from public.rent_records
+    where id = v_rent_record_id and landlord_id = v_landlord
+    for update;
+    if not found then raise exception 'Rent record not found' using errcode = 'P0002'; end if;
+
     select * into v_payment from public.payments
     where id = p_payment_id and landlord_id = v_landlord
     for update;
