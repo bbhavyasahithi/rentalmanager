@@ -1,6 +1,6 @@
 -- M5 dashboard aggregates, property scope, reversals and landlord isolation.
 begin;
-select plan(23);
+select plan(26);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m5-a@example.test','',now(),now(),now()),
@@ -57,6 +57,9 @@ select throws_ok($$select public.get_dashboard_summary(date_trunc('month',curren
 
 set local request.jwt.claim.sub = '76666666-6666-4666-8666-666666666666';
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'propertyCount')::integer,1,'landlord B sees only own dashboard scope');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'roomCount')::integer,1,'landlord B room count is scoped to own property');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'vacantRooms')::integer,1,'landlord B empty room is vacant');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'expected')::numeric,0::numeric,'landlord B does not see landlord A rent totals');
 
 select * from finish();
 rollback;
