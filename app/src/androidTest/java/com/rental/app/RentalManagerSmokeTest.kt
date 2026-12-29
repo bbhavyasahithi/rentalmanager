@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -27,7 +28,7 @@ class RentalManagerSmokeTest {
 
         composeRule.onNodeWithText("Property name").performTextInput("UAT House")
         composeRule.onNodeWithText("Address").performTextInput("12 Test Street")
-        composeRule.onNodeWithText("Add property").performClick()
+        composeRule.onAllNodesWithText("Add property")[1].performClick()
 
         composeRule.onNodeWithText("UAT House").assertIsDisplayed()
         composeRule.onNodeWithText("1 room · Tap to view details").performClick()
@@ -36,7 +37,7 @@ class RentalManagerSmokeTest {
 
         composeRule.onNodeWithContentDescription("Add room").performClick()
         composeRule.onNodeWithText("Room name or number").performTextInput("Room 102")
-        composeRule.onNodeWithText("Add room").performClick()
+        composeRule.onAllNodesWithText("Add room")[1].performClick()
 
         composeRule.onNodeWithText("Rooms (2)").assertIsDisplayed()
         composeRule.onNodeWithText("Room 102").assertIsDisplayed()
