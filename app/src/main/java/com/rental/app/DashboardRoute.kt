@@ -41,7 +41,7 @@ import java.util.Locale
 @Composable
 internal fun DashboardRoute(
     modifier: Modifier = Modifier,
-    onOpenRentRecord: (recordId: String, tenancyId: String, month: String, tenantName: String, location: String) -> Unit = { _, _, _, _, _ -> }
+    onOpenRentRecord: (recordId: String, tenancyId: String, tenantId: String, month: String, tenantName: String, location: String) -> Unit = { _, _, _, _, _, _ -> }
 ) {
     val clientResult = remember { SupabaseClientProvider.get() }
     if (clientResult.isFailure) {
@@ -138,7 +138,7 @@ internal fun DashboardRoute(
             items(summary.outstandingItems, key = { it.rentRecordId }) { item ->
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    onClick = { onOpenRentRecord(item.rentRecordId, item.tenancyId, item.billingMonth, item.tenantName, item.propertyName + " · Room " + item.roomNumber) },
+                    onClick = { onOpenRentRecord(item.rentRecordId, item.tenancyId, item.tenantId, item.billingMonth, item.tenantName, item.propertyName + " · Room " + item.roomNumber) },
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                 ) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {

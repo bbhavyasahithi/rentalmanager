@@ -53,7 +53,9 @@ import com.rental.app.features.tenants.TenantViewModel
 @Composable
 internal fun TenantsRoute(
     modifier: Modifier = Modifier,
-    viewModelOverride: TenantViewModel? = null
+    viewModelOverride: TenantViewModel? = null,
+    targetTenantId: String? = null,
+    onTargetHandled: () -> Unit = {}
 ) {
     val clientResult = remember { SupabaseClientProvider.get() }
     val vm = viewModelOverride ?: if (clientResult.isSuccess) {
@@ -80,7 +82,15 @@ internal fun TenantsRoute(
     var editingTenant by remember { mutableStateOf<TenantDto?>(null) }
     var selectedTenant by remember { mutableStateOf<TenantDto?>(null) }
 
+    var targetTenantNotFound by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.loadTenants() }
+    LaunchedEffect(state.tenants, state.isLoading, state.errorMessage, targetTenantId) {
+        if (targetTenantId != null && !state.isLoading && state.errorMessage == null) {
+            val target = state.tenants.firstOrNull { it.id == targetTenantId }
+            if (target != null) selectedTenant = target else targetTenantNotFound = true
+            onTargetHandled()
+        }
+    }
     LaunchedEffect(state.saveSuccessCount) {
         if (state.saveSuccessCount > 0) {
             addingTenant = false
@@ -146,6 +156,15 @@ internal fun TenantsRoute(
                 item { Text(message, color = MaterialTheme.colorScheme.primary) }
             }
         }
+    }
+
+    if (targetTenantNotFound) {
+        AlertDialog(
+            onDismissRequest = { targetTenantNotFound = false },
+            title = { Text("Tenant unavailable") },
+            text = { Text("This tenant could not be found or is no longer available to this account.") },
+            confirmButton = { TextButton(onClick = { targetTenantNotFound = false }) { Text("Close") } }
+        )
     }
 
     if (addingTenant) TenantFormDialog(

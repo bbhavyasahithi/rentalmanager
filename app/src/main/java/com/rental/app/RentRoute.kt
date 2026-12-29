@@ -46,10 +46,12 @@ internal fun RentRoute(
  modifier: Modifier = Modifier,
  targetRecordId: String? = null,
  targetTenancyId: String? = null,
+ targetTenantId: String? = null,
  targetMonth: String? = null,
  targetTenantName: String? = null,
  targetLocation: String? = null,
  onBackToDashboard: () -> Unit = {},
+ onOpenTenant: (String) -> Unit = {},
  onTargetHandled: () -> Unit = {}
 ) {
  val clientResult = remember { SupabaseClientProvider.get() }
@@ -213,6 +215,7 @@ internal fun RentRoute(
    confirmButton = { TextButton(onClick = { detailsFor = null }) { Text("Close") } },
    dismissButton = {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+     if (targetTenantId != null) TextButton(onClick = { detailsFor = null; onOpenTenant(targetTenantId) }) { Text("Tenant details") }
      TextButton(onClick = { detailsFor = null; onBackToDashboard() }) { Text("Back to dashboard") }
      if (detail.outstanding > 0.009) TextButton(onClick = { detailsFor = null; paymentFor = detail.record.id }) { Text("Record payment") }
     }

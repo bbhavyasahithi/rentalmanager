@@ -96,6 +96,8 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var dashboardRentRecordId by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentTenancyId by rememberSaveable { mutableStateOf<String?>(null) }
+    var dashboardRentTenantId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedTenantTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentMonth by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardTenantName by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentLocation by rememberSaveable { mutableStateOf<String?>(null) }
@@ -146,9 +148,10 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
         when (selectedTab) {
             0 -> DashboardRoute(
                 modifier = Modifier.padding(innerPadding),
-                onOpenRentRecord = { recordId, tenancyId, month, tenantName, location ->
+                onOpenRentRecord = { recordId, tenancyId, tenantId, month, tenantName, location ->
                     dashboardRentRecordId = recordId
                     dashboardRentTenancyId = tenancyId
+                    dashboardRentTenantId = tenantId
                     dashboardRentMonth = month
                     dashboardTenantName = tenantName
                     dashboardRentLocation = location
@@ -156,17 +159,23 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                 }
             )
             1 -> PropertiesRoute(Modifier.padding(innerPadding))
-            2 -> TenantsRoute(Modifier.padding(innerPadding))
+            2 -> TenantsRoute(
+                modifier = Modifier.padding(innerPadding),
+                targetTenantId = selectedTenantTargetId,
+                onTargetHandled = { selectedTenantTargetId = null }
+            )
             3 -> TenanciesRoute(Modifier.padding(innerPadding))
             4 -> RentRoute(
                 modifier = Modifier.padding(innerPadding),
                 targetRecordId = dashboardRentRecordId,
                 targetTenancyId = dashboardRentTenancyId,
+                targetTenantId = dashboardRentTenantId,
                 targetMonth = dashboardRentMonth,
                 targetTenantName = dashboardTenantName,
                 targetLocation = dashboardRentLocation,
                 onBackToDashboard = { selectedTab = 0 },
-                onTargetHandled = { dashboardRentRecordId = null; dashboardRentTenancyId = null; dashboardRentMonth = null; dashboardTenantName = null; dashboardRentLocation = null }
+                onOpenTenant = { tenantId -> selectedTenantTargetId = tenantId; selectedTab = 2 },
+                onTargetHandled = { dashboardRentRecordId = null; dashboardRentTenancyId = null; dashboardRentTenantId = null; dashboardRentMonth = null; dashboardTenantName = null; dashboardRentLocation = null }
             )
             else -> DashboardRoute(Modifier.padding(innerPadding))
         }
