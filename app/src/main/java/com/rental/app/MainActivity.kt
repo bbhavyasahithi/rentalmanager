@@ -3,6 +3,7 @@ package com.rental.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Payments
@@ -28,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -73,10 +76,12 @@ private val destinations = listOf(
     AppDestination("Rent", Icons.Default.Payments)
 )
 
+private data class RoomUiModel(val name: String)
+
 private data class PropertyUiModel(
     val name: String,
     val address: String,
-    val roomCount: Int
+    val rooms: MutableList<RoomUiModel>
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -135,11 +140,7 @@ private fun DashboardScreen(modifier: Modifier = Modifier) {
     ) {
         item {
             Spacer(Modifier.height(4.dp))
-            Text(
-                "Good day 👋",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Text("Good day 👋", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
                 "Here’s what’s happening with your rentals.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -198,51 +199,60 @@ private fun SummaryCard(title: String, value: String, modifier: Modifier = Modif
 private fun PropertiesScreen(modifier: Modifier = Modifier) {
     val properties = remember { mutableStateListOf<PropertyUiModel>() }
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
+    var selectedProperty by remember { mutableStateOf<PropertyUiModel?>(null) }
 
-    Scaffold(
-        modifier = modifier,
-        floatingActionButton = {
-            FloatingActionButton(onClick = { showAddDialog = true }) {
-                Icon(Icons.Default.Add, contentDescription = "Add property")
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { contentPadding ->
-        if (properties.isEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(contentPadding).padding(24.dp),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text("Your properties", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "No properties added yet. Add your first property to start organising rooms and tenants.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(20.dp))
-                TextButton(onClick = { showAddDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text("Add your first property")
+    if (selectedProperty != null) {
+        PropertyDetailsScreen(
+            property = selectedProperty!!,
+            modifier = modifier,
+            onBack = { selectedProperty = null }
+        )
+    } else {
+        Scaffold(
+            modifier = modifier,
+            floatingActionButton = {
+                FloatingActionButton(onClick = { showAddDialog = true }) {
+                    Icon(Icons.Default.Add, contentDescription = "Add property")
                 }
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 20.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
+            },
+            containerColor = MaterialTheme.colorScheme.background
+        ) { contentPadding ->
+            if (properties.isEmpty()) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(contentPadding).padding(24.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Text("Your properties", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
                     Text(
-                        "${properties.size} added",
+                        "No properties added yet. Add your first property to start organising rooms and tenants.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Spacer(Modifier.height(20.dp))
+                    TextButton(onClick = { showAddDialog = true }) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Add your first property")
+                    }
                 }
-                items(properties) { property ->
-                    PropertyCard(property)
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 20.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    item {
+                        Text("Your properties", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            "${properties.size} added",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    items(properties) { property ->
+                        PropertyCard(property = property, onClick = { selectedProperty = property })
+                    }
                 }
             }
         }
@@ -252,7 +262,8 @@ private fun PropertiesScreen(modifier: Modifier = Modifier) {
         AddPropertyDialog(
             onDismiss = { showAddDialog = false },
             onAdd = { name, address, rooms ->
-                properties.add(PropertyUiModel(name.trim(), address.trim(), rooms.toInt()))
+                val initialRooms = (1..rooms.toInt()).map { RoomUiModel("Room $it") }.toMutableList()
+                properties.add(PropertyUiModel(name.trim(), address.trim(), initialRooms))
                 showAddDialog = false
             }
         )
@@ -260,9 +271,9 @@ private fun PropertiesScreen(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PropertyCard(property: PropertyUiModel) {
+private fun PropertyCard(property: PropertyUiModel, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
@@ -272,18 +283,115 @@ private fun PropertyCard(property: PropertyUiModel) {
                 Spacer(Modifier.width(10.dp))
                 Text(property.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
+            Text(property.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                property.address,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                "${property.roomCount} ${if (property.roomCount == 1) "room" else "rooms"}",
+                "${property.rooms.size} ${if (property.rooms.size == 1) "room" else "rooms"} · Tap to view details",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary
             )
         }
     }
+}
+
+@Composable
+private fun PropertyDetailsScreen(
+    property: PropertyUiModel,
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit
+) {
+    var showAddRoomDialog by rememberSaveable { mutableStateOf(false) }
+
+    Scaffold(
+        modifier = modifier,
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showAddRoomDialog = true }) {
+                Icon(Icons.Default.Add, contentDescription = "Add room")
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { contentPadding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 20.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                TextButton(onClick = onBack) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("All properties")
+                }
+                Text(property.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(property.address, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(4.dp))
+                Text("Rooms (${property.rooms.size})", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            }
+            if (property.rooms.isEmpty()) {
+                item {
+                    Text("No rooms added yet. Use the + button to add a room.")
+                }
+            }
+            items(property.rooms) { room ->
+                RoomCard(room)
+            }
+        }
+    }
+
+    if (showAddRoomDialog) {
+        AddRoomDialog(
+            onDismiss = { showAddRoomDialog = false },
+            onAdd = { roomName ->
+                property.rooms.add(RoomUiModel(roomName.trim()))
+                showAddRoomDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+private fun RoomCard(room: RoomUiModel) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(room.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text("No tenant assigned", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("Vacant", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun AddRoomDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    var roomName by rememberSaveable { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add room") },
+        text = {
+            OutlinedTextField(
+                value = roomName,
+                onValueChange = { roomName = it },
+                label = { Text("Room name or number") },
+                placeholder = { Text("e.g. Room 4 or 101") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = roomName.isNotBlank(), onClick = { onAdd(roomName) }) {
+                Text("Add room")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable
@@ -294,7 +402,7 @@ private fun AddPropertyDialog(
     var name by rememberSaveable { mutableStateOf("") }
     var address by rememberSaveable { mutableStateOf("") }
     var roomCount by rememberSaveable { mutableStateOf("1") }
-    val validRoomCount = roomCount.toIntOrNull()?.let { it > 0 } == true
+    val validRoomCount = roomCount.toIntOrNull()?.let { it in 1..100 } == true
     val canAdd = name.isNotBlank() && address.isNotBlank() && validRoomCount
 
     AlertDialog(
@@ -319,22 +427,24 @@ private fun AddPropertyDialog(
                 OutlinedTextField(
                     value = roomCount,
                     onValueChange = { roomCount = it.filter(Char::isDigit).take(3) },
-                    label = { Text("Number of rooms") },
+                    label = { Text("Initial number of rooms") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text(
+                    "You can add more rooms later from the property details screen.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         },
         confirmButton = {
-            TextButton(
-                enabled = canAdd,
-                onClick = { onAdd(name, address, roomCount) }
-            ) { Text("Add property") }
+            TextButton(enabled = canAdd, onClick = { onAdd(name, address, roomCount) }) {
+                Text("Add property")
+            }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
-        }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
