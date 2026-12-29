@@ -1,6 +1,6 @@
 -- M4 rent snapshots, payment limits, idempotency and immutable reversals.
 begin;
-select plan(14);
+select plan(16);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('73333333-3333-4333-8333-333333333333','authenticated','authenticated','m4-a@example.test','',now(),now(),now()),
@@ -35,7 +35,9 @@ select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-33
 select lives_ok($$select public.reverse_rent_payment((select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'Entered against wrong bill')$$,'payment reversal is recorded with reason');
 select is((select count(*)::integer from public.payment_reversals),1,'reversal audit row is retained');
 select throws_ok($$select public.reverse_rent_payment((select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'Second reversal')$$,'23505','payment cannot be reversed twice');
-select throws_ok($$update public.payments set amount=1 where idempotency_key='d3333333-3333-4333-8333-333333333333'$$,'42501','payment update is not granted');
-select throws_ok($$delete from public.payment_reversals$$,'42501','reversal deletion is not granted');
+select throws_ok($insert into public.payments (landlord_id,rent_record_id,amount,payment_date,idempotency_key) values ('73333333-3333-4333-8333-333333333333','c3333333-3333-4333-8333-333333333333',1,'2026-12-01','d6666666-6666-4666-8666-666666666666')$,'42501','direct payment insert is not granted');
+select throws_ok($update public.payments set amount=1 where idempotency_key='d3333333-3333-4333-8333-333333333333'$,'42501','payment update is not granted');
+select throws_ok($insert into public.payment_reversals (landlord_id,payment_id,reason) values ('73333333-3333-4333-8333-333333333333',(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'direct insert')$,'42501','direct reversal insert is not granted');
+select throws_ok($delete from public.payment_reversals$,'42501','reversal deletion is not granted');
 select * from finish();
 rollback;

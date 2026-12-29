@@ -66,8 +66,8 @@ alter table public.payment_reversals enable row level security;
 
 revoke all on table public.rent_records, public.payments, public.payment_reversals from anon, authenticated;
 grant select, insert, update on table public.rent_records to authenticated;
-grant select, insert on table public.payments to authenticated;
-grant select, insert on table public.payment_reversals to authenticated;
+grant select on table public.payments to authenticated;
+grant select on table public.payment_reversals to authenticated;
 
 drop policy if exists rent_records_select_own on public.rent_records;
 create policy rent_records_select_own on public.rent_records for select to authenticated
@@ -117,9 +117,9 @@ create or replace function public.record_rent_payment(
     p_reference text default null
 ) returns public.payments
 language plpgsql
-security invoker
+security definer
 set search_path = ''
-as $$
+as $
 declare
     v_landlord uuid := auth.uid();
     v_rent public.rent_records%rowtype;
@@ -183,9 +183,9 @@ create or replace function public.reverse_rent_payment(
     p_reason text
 ) returns public.payment_reversals
 language plpgsql
-security invoker
+security definer
 set search_path = ''
-as $$
+as $
 declare
     v_landlord uuid := auth.uid();
     v_payment public.payments%rowtype;
