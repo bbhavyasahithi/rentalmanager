@@ -1,5 +1,7 @@
 package com.rental.app.features.rent
 
+import androidx.lifecycle.SavedStateHandle
+
 import com.rental.app.data.model.PaymentDto
 import com.rental.app.data.model.PaymentReversalDto
 import com.rental.app.data.model.RentRecordDto
@@ -92,6 +94,22 @@ class RentViewModelTest {
         assertFalse(viewModel.state.value.generating)
     }
 
+
+    @Test
+    fun paymentRequestKeyIsRestoredFromSavedStateAfterViewModelRecreation() = runTest(dispatcher) {
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String) = emptyList<RentRecordDto>()
+            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getReversals() = emptyList<PaymentReversalDto>()
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?) = error("Not used")
+            override suspend fun reversePayment(paymentId: String, reason: String) = error("Not used")
+        }
+        val first = RentViewModel(repository, SavedStateHandle())
+        val key = first.paymentRequestKey("rent-1")
+        val restored = RentViewModel(repository, SavedStateHandle(mapOf("pending_payment_key_rent-1" to key)))
+        assertEquals(key, restored.paymentRequestKey("rent-1"))
+    }
 
     @Test
     fun reversalIsNotStartedWhilePaymentSubmissionIsInFlight() = runTest(dispatcher) {
