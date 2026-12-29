@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 data class PropertyUiState(
     val properties: List<PropertyDto> = emptyList(),
@@ -24,6 +25,8 @@ data class PropertyUiState(
 class PropertyViewModel(
     private val repository: PropertyRepository
 ) : ViewModel() {
+    private val pendingPropertyRequests = mutableMapOf<String, String>()
+    private val pendingRoomRequests = mutableMapOf<String, String>()
     private val _state = MutableStateFlow(PropertyUiState())
     val state: StateFlow<PropertyUiState> = _state.asStateFlow()
 
@@ -62,11 +65,15 @@ class PropertyViewModel(
             _state.update { it.copy(errorMessage = "Enter all required property details and a valid six-digit PIN code.") }
             return
         }
+        if (_state.value.isSaving) return
+        val requestKey = listOf(cleanName, cleanAddress, cleanCity, cleanState, cleanPin, cleanDescription.orEmpty()).joinToString("|")
+        val requestId = pendingPropertyRequests.getOrPut(requestKey) { UUID.randomUUID().toString() }
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
             runCatching {
-                repository.addProperty(cleanName, cleanAddress, cleanCity, cleanState, cleanPin, cleanDescription)
+                repository.addProperty(requestId, cleanName, cleanAddress, cleanCity, cleanState, cleanPin, cleanDescription)
             }.onSuccess { created ->
+                pendingPropertyRequests.remove(requestKey)
                 _state.update { it.copy(properties = it.properties + created, isSaving = false, successMessage = "Property saved successfully.", saveSuccessCount = it.saveSuccessCount + 1) }
             }.onFailure { failure ->
                 _state.update { it.copy(isSaving = false, errorMessage = friendlyMessage(failure)) }
@@ -118,10 +125,16 @@ class PropertyViewModel(
             _state.update { it.copy(errorMessage = "Enter a room name or number.") }
             return
         }
+        if (_state.value.isSaving) return
+        val cleanNumber = roomNumber.trim()
+        val cleanFloor = floor?.trim()?.ifBlank { null }
+        val requestKey = "$propertyId|$cleanNumber|${cleanFloor.orEmpty()}"
+        val requestId = pendingRoomRequests.getOrPut(requestKey) { UUID.randomUUID().toString() }
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
-            runCatching { repository.addRoom(propertyId, roomNumber, floor) }
+            runCatching { repository.addRoom(requestId, propertyId, cleanNumber, cleanFloor) }
                 .onSuccess { room ->
+                    pendingRoomRequests.remove(requestKey)
                     _state.update { current ->
                         val existing = current.roomsByProperty[propertyId].orEmpty()
                         current.copy(

@@ -6,6 +6,7 @@ import com.rental.app.data.model.RoomDto
 interface PropertyRepository {
     suspend fun getProperties(): List<PropertyDto>
     suspend fun addProperty(
+        requestId: String,
         name: String,
         fullAddress: String,
         city: String,
@@ -15,6 +16,6 @@ interface PropertyRepository {
     ): PropertyDto
     suspend fun updateProperty(property: PropertyDto): PropertyDto
     suspend fun getRooms(propertyId: String): List<RoomDto>
-    suspend fun addRoom(propertyId: String, roomNumber: String, floor: String? = null): RoomDto
+    suspend fun addRoom(requestId: String, propertyId: String, roomNumber: String, floor: String? = null): RoomDto
     suspend fun updateRoom(room: RoomDto): RoomDto
 }

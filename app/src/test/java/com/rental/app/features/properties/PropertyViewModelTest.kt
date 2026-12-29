@@ -124,10 +124,10 @@ private class FakePropertyRepository : PropertyRepository {
         return properties.toList()
     }
 
-    override suspend fun addProperty(name: String, fullAddress: String, city: String, state: String, pinCode: String, description: String?): PropertyDto {
+    override suspend fun addProperty(requestId: String, name: String, fullAddress: String, city: String, state: String, pinCode: String, description: String?): PropertyDto {
         addPropertyCalls++
         return PropertyDto(
-            id = "p-new", landlordId = "landlord-1", name = name,
+            id = requestId, landlordId = "landlord-1", name = name,
             fullAddress = fullAddress, city = city, state = state,
             pinCode = pinCode, description = description
         ).also(properties::add)
@@ -140,9 +140,9 @@ private class FakePropertyRepository : PropertyRepository {
 
     override suspend fun getRooms(propertyId: String): List<RoomDto> = emptyList()
 
-    override suspend fun addRoom(propertyId: String, roomNumber: String, floor: String?): RoomDto {
+    override suspend fun addRoom(requestId: String, propertyId: String, roomNumber: String, floor: String?): RoomDto {
         if (failRoomInsert) error("duplicate key value violates unique constraint 23505")
-        return RoomDto(id = "r-new", propertyId = propertyId, landlordId = "landlord-1", roomNumber = roomNumber, floor = floor)
+        return RoomDto(id = requestId, propertyId = propertyId, landlordId = "landlord-1", roomNumber = roomNumber, floor = floor)
     }
 
     override suspend fun updateRoom(room: RoomDto): RoomDto = room

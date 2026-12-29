@@ -25,6 +25,7 @@ class SupabasePropertyRepository(
         client.from("properties").select().decodeList()
 
     override suspend fun addProperty(
+        requestId: String,
         name: String,
         fullAddress: String,
         city: String,
@@ -34,6 +35,7 @@ class SupabasePropertyRepository(
     ): PropertyDto {
         val ownerId = landlordId()
         val property = PropertyDto(
+            id = requestId,
             landlordId = ownerId,
             name = name.trim(),
             fullAddress = fullAddress.trim(),
@@ -42,7 +44,14 @@ class SupabasePropertyRepository(
             pinCode = pinCode.trim(),
             description = description?.trim()?.ifBlank { null }
         )
-        return client.from("properties").insert(property) { select() }.decodeSingle()
+        return try {
+            client.from("properties").insert(property) { select() }.decodeSingle()
+        } catch (failure: Throwable) {
+            val existing = client.from("properties").select {
+                filter { eq("id", requestId) }
+            }.decodeList<PropertyDto>().singleOrNull()
+            if (existing != null) existing else throw failure
+        }
     }
 
     override suspend fun updateProperty(property: PropertyDto): PropertyDto {
@@ -69,17 +78,26 @@ class SupabasePropertyRepository(
         }.decodeList()
 
     override suspend fun addRoom(
+        requestId: String,
         propertyId: String,
         roomNumber: String,
         floor: String?
     ): RoomDto {
         val room = RoomDto(
+            id = requestId,
             propertyId = propertyId,
             landlordId = landlordId(),
             roomNumber = roomNumber.trim(),
             floor = floor?.trim()?.ifBlank { null }
         )
-        return client.from("rooms").insert(room) { select() }.decodeSingle()
+        return try {
+            client.from("rooms").insert(room) { select() }.decodeSingle()
+        } catch (failure: Throwable) {
+            val existing = client.from("rooms").select {
+                filter { eq("id", requestId) }
+            }.decodeList<RoomDto>().singleOrNull()
+            if (existing != null) existing else throw failure
+        }
     }
 
     override suspend fun updateRoom(room: RoomDto): RoomDto {
