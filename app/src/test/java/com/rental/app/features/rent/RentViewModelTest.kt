@@ -4,7 +4,7 @@ import com.rental.app.data.model.PaymentDto
 import com.rental.app.data.model.PaymentReversalDto
 import com.rental.app.data.model.RentRecordDto
 import com.rental.app.data.repository.RentRepository
-import kotlinx.coroutines.CompletableDeferred
+import java.time.LocalDate\nimport kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -89,6 +89,48 @@ class RentViewModelTest {
         assertEquals("2027-01-01", viewModel.state.value.month)
         assertEquals(listOf("rent-jan"), viewModel.state.value.records.map { it.id })
         assertFalse(viewModel.state.value.generating)
+    }
+
+
+    @Test
+    fun reversalIsNotStartedWhilePaymentSubmissionIsInFlight() = runTest(dispatcher) {
+        val paymentRequest = CompletableDeferred<PaymentDto>()
+        var reversalCalls = 0
+        val repository = object : RentRepository {
+            override suspend fun getRentRecords(month: String) = emptyList<RentRecordDto>()
+            override suspend fun getPayments() = emptyList<PaymentDto>()
+            override suspend fun getReversals() = emptyList<PaymentReversalDto>()
+            override suspend fun generateMonthlyRentRecords(month: String) = 0
+            override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?): PaymentDto =
+                paymentRequest.await()
+            override suspend fun reversePayment(paymentId: String, reason: String): PaymentReversalDto {
+                reversalCalls += 1
+                error("Reversal should not start during payment submission")
+            }
+        }
+        val viewModel = RentViewModel(repository)
+
+        viewModel.recordPayment("rent-1", "100.00", LocalDate.now().toString(), "Cash", "", "request-1")
+        runCurrent()
+        viewModel.reversePayment("payment-1", "Incorrect entry")
+        runCurrent()
+
+        assertEquals(0, reversalCalls)
+        assertEquals(true, viewModel.state.value.savingPayment)
+
+        paymentRequest.complete(
+            PaymentDto(
+                id = "payment-1",
+                rentRecordId = "rent-1",
+                amount = 100.0,
+                paymentDate = LocalDate.now().toString(),
+                method = "Cash",
+                reference = null,
+                idempotencyKey = "request-1"
+            )
+        )
+        advanceUntilIdle()
+        assertFalse(viewModel.state.value.savingPayment)
     }
 
     private fun record(id: String, month: String) = RentRecordDto(
