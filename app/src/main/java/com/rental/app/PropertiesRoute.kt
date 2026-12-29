@@ -1,0 +1,268 @@
+package com.rental.app
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Apartment
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rental.app.data.model.PropertyDto
+import com.rental.app.data.model.RoomDto
+import com.rental.app.data.remote.SupabaseClientProvider
+import com.rental.app.data.repository.SupabasePropertyRepository
+import com.rental.app.features.properties.PropertyViewModel
+
+@Composable
+internal fun PropertiesRoute(modifier: Modifier = Modifier) {
+    val clientResult = remember { SupabaseClientProvider.get() }
+    val vm: PropertyViewModel? = if (clientResult.isSuccess) {
+        val client = clientResult.getOrThrow()
+        viewModel(factory = remember(client) {
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return PropertyViewModel(SupabasePropertyRepository(client)) as T
+                }
+            }
+        })
+    } else null
+
+    if (vm == null) {
+        Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
+            Text("Backend configuration is missing.", color = MaterialTheme.colorScheme.error)
+            Text("Configure the Supabase URL and publishable key, then rebuild.")
+        }
+        return
+    }
+    val state by vm.state.collectAsState()
+    var selectedProperty by remember { mutableStateOf<PropertyDto?>(null) }
+    var addingProperty by rememberSaveable { mutableStateOf(false) }
+    var editingProperty by remember { mutableStateOf<PropertyDto?>(null) }
+    var addingRoom by rememberSaveable { mutableStateOf(false) }
+    var editingRoom by remember { mutableStateOf<RoomDto?>(null) }
+
+    LaunchedEffect(Unit) { vm.loadProperties() }
+    LaunchedEffect(selectedProperty?.id) {
+        selectedProperty?.id?.let(vm::loadRooms)
+    }
+
+    if (selectedProperty != null) {
+        val property = state.properties.firstOrNull { it.id == selectedProperty?.id } ?: selectedProperty!!
+        val rooms = state.roomsByProperty[property.id].orEmpty()
+        Scaffold(
+            modifier = modifier,
+            floatingActionButton = {
+                FloatingActionButton(onClick = { addingRoom = true }) {
+                    Icon(Icons.Default.Add, contentDescription = "Add room")
+                }
+            }
+        ) { padding ->
+            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    TextButton(onClick = { selectedProperty = null }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = null)
+                        Text(" All properties")
+                    }
+                    Text(property.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(property.fullAddress, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${property.city}, ${property.state} ${property.pinCode}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row {
+                        Text("Rooms (${rooms.size})", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { editingProperty = property }) { Icon(Icons.Default.Edit, null); Text(" Edit") }
+                    }
+                }
+                if (state.isLoading && rooms.isEmpty()) item { CircularProgressIndicator() }
+                if (rooms.isEmpty() && !state.isLoading) item { Text("No rooms yet. Add your first room.") }
+                items(rooms, key = { it.id ?: it.roomNumber }) { room ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(room.roomNumber, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(room.floor?.takeIf { it.isNotBlank() }?.let { "Floor: $it" } ?: "Floor not specified")
+                            }
+                            IconButton(onClick = { editingRoom = room }) { Icon(Icons.Default.Edit, contentDescription = "Edit room") }
+                        }
+                    }
+                }
+                state.errorMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+            }
+        }
+    } else {
+        Scaffold(
+            modifier = modifier,
+            floatingActionButton = {
+                FloatingActionButton(onClick = { addingProperty = true }) {
+                    Icon(Icons.Default.Add, contentDescription = "Add property")
+                }
+            }
+        ) { padding ->
+            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Text("Your properties", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("${state.properties.size} properties", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (state.isLoading && state.properties.isEmpty()) item { CircularProgressIndicator() }
+                if (state.properties.isEmpty() && !state.isLoading && state.errorMessage == null) {
+                    item { Text("No properties yet. Add your first property to get started.") }
+                }
+                items(state.properties, key = { it.id ?: it.name }) { property ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedProperty = property },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Default.Apartment, contentDescription = null)
+                            Column(Modifier.weight(1f)) {
+                                Text(property.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(property.fullAddress, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${property.city}, ${property.state} ${property.pinCode}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            IconButton(onClick = { editingProperty = property }) { Icon(Icons.Default.Edit, contentDescription = "Edit property") }
+                        }
+                    }
+                }
+                state.errorMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+            }
+        }
+    }
+
+    if (addingProperty) PropertyFormDialog(
+        title = "Add property",
+        saving = state.isSaving,
+        onDismiss = { addingProperty = false },
+        onSave = { name, address, city, region, pin, description ->
+            vm.addProperty(name, address, city, region, pin, description)
+            addingProperty = false
+        }
+    )
+    editingProperty?.let { property ->
+        PropertyFormDialog(
+            title = "Edit property",
+            initial = property,
+            saving = state.isSaving,
+            onDismiss = { editingProperty = null },
+            onSave = { name, address, city, region, pin, description ->
+                vm.updateProperty(property.copy(name = name, fullAddress = address, city = city, state = region, pinCode = pin, description = description))
+                editingProperty = null
+            }
+        )
+    }
+    if (addingRoom) RoomFormDialog(
+        title = "Add room",
+        onDismiss = { addingRoom = false },
+        onSave = { room, floor ->
+            selectedProperty?.id?.let { vm.addRoom(it, room, floor) }
+            addingRoom = false
+        }
+    )
+    editingRoom?.let { room ->
+        RoomFormDialog(
+            title = "Edit room",
+            initial = room,
+            onDismiss = { editingRoom = null },
+            onSave = { number, floor ->
+                vm.updateRoom(room.copy(roomNumber = number, floor = floor))
+                editingRoom = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun PropertyFormDialog(
+    title: String,
+    initial: PropertyDto? = null,
+    saving: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String, String, String?) -> Unit
+) {
+    var name by rememberSaveable(initial?.id) { mutableStateOf(initial?.name.orEmpty()) }
+    var address by rememberSaveable(initial?.id) { mutableStateOf(initial?.fullAddress.orEmpty()) }
+    var city by rememberSaveable(initial?.id) { mutableStateOf(initial?.city.orEmpty()) }
+    var region by rememberSaveable(initial?.id) { mutableStateOf(initial?.state.orEmpty()) }
+    var pin by rememberSaveable(initial?.id) { mutableStateOf(initial?.pinCode.orEmpty()) }
+    var description by rememberSaveable(initial?.id) { mutableStateOf(initial?.description.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(name, { name = it }, label = { Text("Property name") }, singleLine = true)
+                OutlinedTextField(address, { address = it }, label = { Text("Full address") }, minLines = 2)
+                OutlinedTextField(city, { city = it }, label = { Text("City") }, singleLine = true)
+                OutlinedTextField(region, { region = it }, label = { Text("State") }, singleLine = true)
+                OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(6) }, label = { Text("PIN code") }, singleLine = true)
+                OutlinedTextField(description, { description = it }, label = { Text("Description (optional)") }, minLines = 2)
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !saving && name.isNotBlank() && address.isNotBlank() && city.isNotBlank() &&
+                    region.isNotBlank() && pin.matches(Regex("^[1-9][0-9]{5}$")),
+                onClick = { onSave(name.trim(), address.trim(), city.trim(), region.trim(), pin, description.trim().ifBlank { null }) }
+            ) { Text(if (saving) "Saving…" else "Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") } }
+    )
+}
+
+@Composable
+private fun RoomFormDialog(
+    title: String,
+    initial: RoomDto? = null,
+    onDismiss: () -> Unit,
+    onSave: (String, String?) -> Unit
+) {
+    var number by rememberSaveable(initial?.id) { mutableStateOf(initial?.roomNumber.orEmpty()) }
+    var floor by rememberSaveable(initial?.id) { mutableStateOf(initial?.floor.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(number, { number = it }, label = { Text("Room number or name") }, singleLine = true)
+                OutlinedTextField(floor, { floor = it }, label = { Text("Floor (optional)") }, singleLine = true)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = number.isNotBlank(), onClick = { onSave(number.trim(), floor.trim().ifBlank { null }) }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}

@@ -133,7 +133,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
     ) { innerPadding ->
         when (selectedTab) {
             0 -> DashboardScreen(Modifier.padding(innerPadding))
-            1 -> PropertiesScreen(Modifier.padding(innerPadding))
+            1 -> PropertiesRoute(Modifier.padding(innerPadding))
             else -> PlaceholderScreen(
                 title = destinations[selectedTab].label,
                 modifier = Modifier.padding(innerPadding)
