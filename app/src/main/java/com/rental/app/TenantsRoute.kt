@@ -85,7 +85,7 @@ internal fun TenantsRoute(
     var targetTenantNotFound by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { vm.loadTenants() }
     LaunchedEffect(state.tenants, state.isLoading, state.errorMessage, targetTenantId) {
-        if (targetTenantId != null && !state.isLoading && state.errorMessage == null) {
+        if (targetTenantId != null && state.hasLoaded && !state.isLoading && state.errorMessage == null) {
             val target = state.tenants.firstOrNull { it.id == targetTenantId }
             if (target != null) selectedTenant = target else targetTenantNotFound = true
             onTargetHandled()

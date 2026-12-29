@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 data class TenantUiState(
     val tenants: List<TenantDto> = emptyList(),
     val isLoading: Boolean = false,
+    val hasLoaded: Boolean = false,
     val isSaving: Boolean = false,
     val errorMessage: String? = null,
     val successMessage: String? = null,
@@ -33,7 +34,7 @@ class TenantViewModel(
             _state.update { it.copy(isLoading = true, errorMessage = null) }
             try {
                 val tenants = repository.getTenants()
-                _state.update { it.copy(tenants = tenants, isLoading = false) }
+                _state.update { it.copy(tenants = tenants, isLoading = false, hasLoaded = true) }
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
                 _state.update { it.copy(isLoading = false, errorMessage = friendlyMessage(failure)) }
