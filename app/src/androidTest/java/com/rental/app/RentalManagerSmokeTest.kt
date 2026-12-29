@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextClearance
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -43,4 +44,37 @@ class RentalManagerSmokeTest {
         composeRule.onNodeWithText("Room 102").assertIsDisplayed()
         composeRule.onNodeWithText("Vacant").assertIsDisplayed()
     }
+    @Test
+    fun landlordCanEditAndDeletePropertyAndRoom() {
+        composeRule.onNodeWithText("Properties").performClick()
+        composeRule.onNodeWithText("Add your first property").performClick()
+        composeRule.onNodeWithText("Property name").performTextInput("Garden Home")
+        composeRule.onNodeWithText("Address").performTextInput("Old Address")
+        composeRule.onAllNodesWithText("Add property")[1].performClick()
+
+        composeRule.onNodeWithContentDescription("Edit property").performClick()
+        composeRule.onNodeWithText("Property name").performTextClearance()
+        composeRule.onNodeWithText("Property name").performTextInput("Garden Residence")
+        composeRule.onNodeWithText("Address").performTextClearance()
+        composeRule.onNodeWithText("Address").performTextInput("New Address")
+        composeRule.onNodeWithText("Save changes").performClick()
+        composeRule.onNodeWithText("Garden Residence").assertIsDisplayed()
+
+        composeRule.onNodeWithText("1 room · Tap to view details").performClick()
+        composeRule.onNodeWithContentDescription("Edit room").performClick()
+        composeRule.onNodeWithText("Room name or number").performTextClearance()
+        composeRule.onNodeWithText("Room name or number").performTextInput("Bedroom A")
+        composeRule.onNodeWithText("Save changes").performClick()
+        composeRule.onNodeWithText("Bedroom A").assertIsDisplayed()
+
+        composeRule.onNodeWithContentDescription("Delete room").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("Rooms (0)").assertIsDisplayed()
+
+        composeRule.onNodeWithText("All properties").performClick()
+        composeRule.onNodeWithContentDescription("Delete property").performClick()
+        composeRule.onNodeWithText("Delete").performClick()
+        composeRule.onNodeWithText("No properties added yet.").assertIsDisplayed()
+    }
+
 }
