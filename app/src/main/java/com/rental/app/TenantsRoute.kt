@@ -49,6 +49,7 @@ import com.rental.app.data.remote.SupabaseClientProvider
 import com.rental.app.data.repository.SupabaseTenantRepository
 import com.rental.app.features.tenants.TenantFormValues
 import com.rental.app.features.tenants.TenantViewModel
+import com.rental.app.features.tenants.findDashboardTenantTarget
 
 @Composable
 internal fun TenantsRoute(
@@ -86,7 +87,7 @@ internal fun TenantsRoute(
     LaunchedEffect(Unit) { vm.loadTenants() }
     LaunchedEffect(state.tenants, state.isLoading, state.errorMessage, targetTenantId) {
         if (targetTenantId != null && state.hasLoaded && !state.isLoading && state.errorMessage == null) {
-            val target = state.tenants.firstOrNull { it.id == targetTenantId }
+            val target = findDashboardTenantTarget(state.tenants, targetTenantId)
             if (target != null) selectedTenant = target else targetTenantNotFound = true
             onTargetHandled()
         }
