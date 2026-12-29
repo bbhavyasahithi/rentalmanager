@@ -151,8 +151,8 @@ internal fun RentRoute(
    title = { Text("Rent record details") },
    text = {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-     targetTenantName?.let { Text(it, fontWeight = FontWeight.SemiBold) }
-     targetLocation?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+     detailTenantName?.let { Text(it, fontWeight = FontWeight.SemiBold) }
+     detailLocation?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
      Text("Billing month: " + detail.record.billingMonth.take(7))
      Text("Period: " + detail.record.periodStart + " to " + detail.record.periodEnd)
      Text("Due date: " + detail.record.dueDate)
