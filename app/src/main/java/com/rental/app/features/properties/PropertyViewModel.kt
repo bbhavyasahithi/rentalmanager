@@ -75,6 +75,12 @@ class PropertyViewModel(
     }
 
     fun updateProperty(property: PropertyDto) {
+        if (property.name.isBlank() || property.fullAddress.isBlank() || property.city.isBlank() ||
+            property.state.isBlank() || !property.pinCode.trim().matches(Regex("^[1-9][0-9]{5}$"))
+        ) {
+            _state.update { it.copy(errorMessage = "Enter all required property details and a valid six-digit PIN code.") }
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
             runCatching { repository.updateProperty(property.copy(name = property.name.trim(), fullAddress = property.fullAddress.trim(), city = property.city.trim(), state = property.state.trim(), pinCode = property.pinCode.trim(), description = property.description?.trim()?.ifBlank { null })) }
