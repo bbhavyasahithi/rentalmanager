@@ -1,0 +1,197 @@
+package com.rental.app
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import com.rental.app.data.remote.SupabaseClientProvider
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.SessionStatus
+import io.github.jan.supabase.auth.providers.Email
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun AuthGate() {
+    var client by remember { mutableStateOf<SupabaseClient?>(null) }
+    var initializing by remember { mutableStateOf(true) }
+    var authenticated by remember { mutableStateOf(false) }
+    var configurationError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        val result = SupabaseClientProvider.get()
+        result.onSuccess { configuredClient ->
+            client = configuredClient
+            configuredClient.auth.sessionStatus.collect { status ->
+                when (status) {
+                    SessionStatus.Initializing -> initializing = true
+                    is SessionStatus.Authenticated -> {
+                        authenticated = true
+                        initializing = false
+                    }
+                    is SessionStatus.NotAuthenticated -> {
+                        authenticated = false
+                        initializing = false
+                    }
+                    is SessionStatus.RefreshFailure -> {
+                        authenticated = false
+                        initializing = false
+                    }
+                }
+            }
+        }.onFailure {
+            configurationError = it.message ?: "Backend configuration is missing."
+            initializing = false
+        }
+    }
+
+    when {
+        initializing -> Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center) {
+                CircularProgressIndicator()
+                Text("Checking your secure session…", modifier = Modifier.padding(top = 16.dp))
+            }
+        }
+        authenticated && client != null -> RentalManagerApp(
+            onSignOut = {
+                // Sign-out is executed by the AuthGate-owned client.
+                // The sessionStatus flow returns the app to the sign-in screen.
+                kotlinx.coroutines.GlobalScope.launch {
+                    runCatching { client?.auth?.signOut() }
+                }
+            }
+        )
+        else -> AuthScreen(
+            configurationError = configurationError,
+            client = client
+        )
+    }
+}
+
+@Composable
+private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
+    var isSignUp by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(configurationError) }
+    val scope = rememberCoroutineScope()
+    val validEmail = email.trim().matches(Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$"))
+    val validPassword = password.length >= 8
+
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 28.dp, vertical = 32.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text("RentalManager", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(
+                "A calmer way to manage your rentals.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(32.dp))
+            Text(if (isSignUp) "Create landlord account" else "Welcome back", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(16.dp))
+            OutlinedTextField(
+                value = email,
+                onValueChange = { email = it; message = null },
+                label = { Text("Email address") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy
+            )
+            Spacer(Modifier.height(12.dp))
+            OutlinedTextField(
+                value = password,
+                onValueChange = { password = it; message = null },
+                label = { Text("Password (at least 8 characters)") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !busy
+            )
+            if (message != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(message!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(20.dp))
+            Button(
+                onClick = {
+                    val activeClient = client ?: return@Button
+                    scope.launch {
+                        busy = true
+                        message = null
+                        try {
+                            if (isSignUp) {
+                                activeClient.auth.signUpWith(Email) {
+                                    this.email = email.trim()
+                                    this.password = password
+                                }
+                                message = "Account request submitted. If email confirmation is enabled, check your inbox to verify your address."
+                            } else {
+                                activeClient.auth.signInWith(Email) {
+                                    this.email = email.trim()
+                                    this.password = password
+                                }
+                            }
+                        } catch (_: Exception) {
+                            message = if (isSignUp) {
+                                "We couldn't create the account. Check the details and try again."
+                            } else {
+                                "Sign-in failed. Check your email and password, then try again."
+                            }
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                enabled = client != null && !busy && validEmail && validPassword,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                if (busy) CircularProgressIndicator()
+                else Text(if (isSignUp) "Create account" else "Sign in")
+            }
+            TextButton(
+                onClick = { isSignUp = !isSignUp; message = null },
+                enabled = !busy && client != null,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (isSignUp) "Already have an account? Sign in" else "New to RentalManager? Create an account")
+            }
+            if (client == null && configurationError != null) {
+                Text(
+                    "Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to local.properties, then rebuild.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
