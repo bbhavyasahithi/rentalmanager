@@ -1,6 +1,6 @@
 -- M4 rent snapshots, payment limits, idempotency and immutable reversals.
 begin;
-select plan(33);
+select plan(36);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('73333333-3333-4333-8333-333333333333','authenticated','authenticated','m4-a@example.test','',now(),now(),now()),
@@ -44,6 +44,9 @@ select throws_ok($$$1 public.generate_monthly_rent_records('2026-12-02')$$,'2202
 update public.tenancies set monthly_rent=15000, end_date='2027-01-20' where id='b3333333-3333-4333-8333-333333333333';
 select is((select rent_due from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2026-12-01'),12000::numeric,'changing tenancy terms does not rewrite an existing rent amount snapshot');
 select is((select period_end from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2026-12-01'),'2026-12-31'::date,'changing move-out date does not rewrite an existing rent period snapshot');
+select is((select sum(amount) from public.payments where rent_record_id='c3333333-3333-4333-8333-333333333333'),5000::numeric,'historical payment remains attached to its original rent snapshot after tenancy edits');
+select is((select count(*)::integer from public.payment_reversals pr join public.payments p on p.id=pr.payment_id where p.rent_record_id='c3333333-3333-4333-8333-333333333333'),1,'historical reversal remains attached to its original payment after tenancy edits');
+select is((select rr.rent_due - coalesce(sum(p.amount) filter (where pr.id is null),0) from public.rent_records rr left join public.payments p on p.rent_record_id=rr.id left join public.payment_reversals pr on pr.payment_id=p.id where rr.id='c3333333-3333-4333-8333-333333333333' group by rr.rent_due),12000::numeric,'outstanding balance uses the immutable rent snapshot and excludes reversed payments');
 select is(public.generate_monthly_rent_records('2027-01-01'),1,'updated tenancy generates a prorated final-month rent record');
 select is((select rent_due from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-01-01'),9677.42::numeric,'future rent uses updated monthly rate and inclusive end date');
 select is((select due_date from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2027-01-01'),'2027-01-20'::date,'updated final-month rent is due on move-out date');
