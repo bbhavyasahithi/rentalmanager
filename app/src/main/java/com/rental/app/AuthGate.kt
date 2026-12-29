@@ -61,6 +61,7 @@ internal fun AuthGate() {
                 SessionStatus.NotAuthenticated -> {
                     authenticated = false
                     initializing = false
+                    configurationError = null
                 }
                 is SessionStatus.Authenticated -> {
                     authenticated = true

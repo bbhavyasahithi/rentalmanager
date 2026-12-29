@@ -55,3 +55,18 @@ gradle --no-daemon :app:assembleDebug
 ## Current integration boundary
 
 The client provider validates configuration and creates a single Supabase client with Auth and PostgREST modules. Live connectivity, credential flows, session restoration and database policy verification must still be exercised against a real configured Supabase project before M1 can be marked complete.
+
+
+## Profile RLS verification
+
+The migration grants only select/insert/update to authenticated users and no profile-table privileges to anonymous users. The pgTAP suite in `supabase/tests/0001_profiles_rls.test.sql` creates two synthetic Auth users and checks owner visibility, own-row updates, forged-owner insert rejection, cross-owner update isolation, and anonymous denial.
+
+Run locally after starting Supabase and applying migrations:
+
+```bash
+supabase start
+supabase db reset
+supabase test db
+```
+
+The test suite is committed as repeatable coverage, but it has not yet been executed in this environment. Run it before marking SAH-15 complete. Hosted-project verification is still required for SAH-14's development-project acceptance criterion.
