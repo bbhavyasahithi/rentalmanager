@@ -16,6 +16,7 @@
 - M11 PDF payment receipts generated on demand from payment history, including rent/utility summary, payment metadata and reversal status, shared securely through Android FileProvider.
 - M12 monthly CSV report export from dashboard summary with financial totals, property expense breakdown, and outstanding rent rows; secure share-sheet access.
 - M13 local Android rent reminders scheduled three days before unpaid bills are due and one day after the due date; notifications use a dedicated channel and Android 13+ runtime permission.
+- M14 private Supabase Storage bucket for rental documents, landlord-scoped Storage and metadata RLS, property document upload/list/open/delete UI, PDF/JPG/PNG validation and 10 MB limit.
 
 ## Not yet verified or not yet available
 - No successful Android build or APK installation has been recorded in this repository status.
