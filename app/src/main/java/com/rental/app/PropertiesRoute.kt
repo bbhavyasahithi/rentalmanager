@@ -336,26 +336,27 @@ private fun PropertyExpenseDialog(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                var categoryMenuExpanded by remember { mutableStateOf(false) }
                 androidx.compose.material3.ExposedDropdownMenuBox(
-                    expanded = false,
-                    onExpandedChange = {}
+                    expanded = categoryMenuExpanded,
+                    onExpandedChange = { categoryMenuExpanded = !categoryMenuExpanded }
                 ) {
                     OutlinedTextField(
                         value = category.replaceFirstChar { it.uppercase() },
                         onValueChange = {},
                         readOnly = true,
                         label = { Text("Category") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.menuAnchor().fillMaxWidth()
                     )
                     androidx.compose.material3.ExposedDropdownMenu(
-                        expanded = false,
-                        onDismissRequest = {}
-                    ) { }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    listOf("maintenance", "repairs", "utilities", "taxes", "insurance", "cleaning", "other").forEach { option ->
-                        TextButton(onClick = { category = option }) {
-                            Text(if (category == option) "• " + option.replaceFirstChar { it.uppercase() } else option.replaceFirstChar { it.uppercase() })
+                        expanded = categoryMenuExpanded,
+                        onDismissRequest = { categoryMenuExpanded = false }
+                    ) {
+                        listOf("maintenance", "repairs", "utilities", "taxes", "insurance", "cleaning", "other").forEach { option ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(option.replaceFirstChar { it.uppercase() }) },
+                                onClick = { category = option; categoryMenuExpanded = false }
+                            )
                         }
                     }
                 }
