@@ -104,7 +104,7 @@ internal fun AuthGate() {
                     initializing = false
                     configurationError = "We couldn't check your saved session. Check your internet connection and try again."
                 }
-                is is is SessionStatus.NotAuthenticated -> {
+                is is SessionStatus.NotAuthenticated -> {
                     // A new account must never inherit the previous account's
                     // in-memory screen state or in-flight ViewModel work.
                     sessionViewModelStoreOwner.clear()
