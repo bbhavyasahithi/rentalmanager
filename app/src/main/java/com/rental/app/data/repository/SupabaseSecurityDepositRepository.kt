@@ -1,7 +1,6 @@
 package com.rental.app.data.repository
 
 import com.rental.app.data.model.SecurityDepositDto
-import com.rental.app.data.model.SecurityDepositTransactionPayload
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -42,6 +41,6 @@ class SupabaseSecurityDepositRepository(
                 else put("p_reason", reason)
                 put("p_idempotency_key", idempotencyKey)
             }
-        ).decodeAs()
+        ).decodeAs<SecurityDepositDto>()
     }
 }
