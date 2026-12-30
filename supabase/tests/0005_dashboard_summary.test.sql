@@ -1,6 +1,6 @@
 -- M5 dashboard aggregates, property scope, reversals and landlord isolation.
 begin;
-select plan(40);
+select plan(41);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m5-a@example.test','',now(),now(),now()),
@@ -80,6 +80,12 @@ select is((public.get_dashboard_summary((date_trunc('month',current_date) + inte
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'collected')::numeric,0::numeric,'empty billing month has zero collected rent');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'outstanding')::numeric,0::numeric,'empty billing month has zero outstanding rent');
 select is(jsonb_array_length(public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->'outstandingItems'),0,'empty billing month has no outstanding items');
+
+-- Aggregate totals can exceed the maximum value of an individual numeric(12,2) source row.
+insert into public.property_expenses(landlord_id,property_id,category,description,amount,expense_date) values
+('75555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','maintenance','Large aggregate capacity A',6000000000.00,current_date),
+('75555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555556','maintenance','Large aggregate capacity B',6000000000.00,current_date);
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'totalExpenses')::numeric,12000001250.00::numeric,'dashboard expense aggregate exceeds a single source-row numeric(12,2) capacity without overflow');
 
 reset role;
 set local role anon;
