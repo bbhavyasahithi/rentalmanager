@@ -1,0 +1,74 @@
+# Inactive draft; review and pin action/CLI versions before activation.
+name: Foundation isolated QA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  jvm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: be93c3449040b81ccaa6bf609a6d108c2a8736fc
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: gradle --no-daemon :app:testDebugUnitTest
+      - name: Require executed tests
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as E
+          files=list(pathlib.Path('app/build/test-results/testDebugUnitTest').glob('TEST-*.xml'))
+          assert files, 'Missing JUnit reports'
+          cases=[c for f in files for c in E.parse(f).getroot().iter('testcase')]
+          assert len(cases)>=93, 'Missing expected tests'
+          assert all(not any(c.find(t) is not None for t in ('failure','error','skipped')) for c in cases)
+          print('Executed cases:',len(cases))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foundation-junit
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: error
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: be93c3449040b81ccaa6bf609a6d108c2a8736fc
+          persist-credentials: false
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start disposable database
+        run: |
+          set -euo pipefail
+          test ! -f supabase/config.toml
+          supabase init
+          supabase start
+          supabase db reset --local
+      - name: Execute pgTAP
+        run: |
+          set -euo pipefail
+          test "$(find supabase/tests -name '*.test.sql' | wc -l)" -eq 5
+          supabase test db 2>&1 | tee database-test.log
+          grep -Eq 'Files=5, Tests=113([^0-9]|$)' database-test.log
+          grep -Eq 'Result: PASS' database-test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: foundation-pgtap
+          path: database-test.log
+          if-no-files-found: error
+      - if: always()
+        run: supabase stop --no-backup
