@@ -1,6 +1,6 @@
 -- M6 security-deposit ledger, balance limits, ownership and idempotency.
 begin;
-select plan(13);
+select plan(14);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m6-a@example.test','',now(),now(),now()),
@@ -29,7 +29,8 @@ select is((public.record_security_deposit_transaction('b5555555-5555-4555-8555-5
 select is((select sum(case when transaction_type='received' then amount else -amount end) from public.security_deposit_transactions where tenancy_id='b5555555-5555-4555-8555-555555555555'),6500::numeric,'balance is received minus deductions and refunds');
 select throws_ok($$select public.record_security_deposit_transaction('b5555555-5555-4555-8555-555555555555','refund',7000,'2026-12-04','Too much','d5555555-5555-4555-8555-555555555558')$$,'22023','refund cannot exceed available balance');
 select throws_ok($$select public.record_security_deposit_transaction('b5555555-5555-4555-8555-555555555555','deduction',100,'2026-12-04','   ','d5555555-5555-4555-8555-555555555559')$$,'22023','deduction requires a nonblank reason');
-select throws_ok($$select public.record_security_deposit_transaction('b5555555-5555-4555-8555-555555555555','received',100,'2999-01-01',null,'d5555555-5555-4555-8555-555555555560')$$,'22023','future deposit date is rejected');
+select throws_ok($select public.record_security_deposit_transaction('b5555555-5555-4555-8555-555555555555','received',100,'2999-01-01',null,'d5555555-5555-4555-8555-555555555560')$,'22023','future deposit date is rejected');
+select throws_ok($select public.record_security_deposit_transaction('b5555555-5555-4555-8555-555555555555',null,100,'2026-12-04',null,'d5555555-5555-4555-8555-555555555563')$,'22023','transaction type is required');
 select throws_ok($$select public.record_security_deposit_transaction('b6666666-6666-4666-8666-666666666666','received',1000,'2026-12-01',null,'d5555555-5555-4555-8555-555555555561')$$,'P0002','landlord cannot record deposit against another landlord tenancy');
 select throws_ok($$insert into public.security_deposit_transactions (landlord_id,tenancy_id,transaction_type,amount,transaction_date,idempotency_key) values ('75555555-5555-4555-8555-555555555555','b5555555-5555-4555-8555-555555555555','received',100,'2026-12-01','d5555555-5555-4555-8555-555555555562')$$,'42501','direct ledger insert is not granted');
 select throws_ok($$delete from public.security_deposit_transactions$$,'42501','deposit ledger deletion is not granted');
