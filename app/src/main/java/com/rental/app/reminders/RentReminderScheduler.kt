@@ -25,7 +25,12 @@ object RentReminderScheduler {
 
     private fun schedule(context: Context, manager: AlarmManager, id: String, title: String, message: String, date: LocalDate, kind: Int) {
         val triggerAt = BusinessClock.atNineAm(date).toEpochMilli()
-        if (triggerAt <= System.currentTimeMillis()) return
+        if (triggerAt <= System.currentTimeMillis()) {
+            // Remove a previously scheduled future alarm if the bill date moved
+            // into the past; otherwise an obsolete reminder could still fire.
+            cancel(context, id, kind)
+            return
+        }
         val intent = Intent(context, RentReminderReceiver::class.java).apply {
             action = ACTION_REMINDER
             putExtra("record_id", id); putExtra("title", title); putExtra("message", message)
