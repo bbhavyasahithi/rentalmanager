@@ -370,9 +370,10 @@ internal fun PropertiesRoute(
         UtilityBillingDialog(
             reading = reading,
             tenancies = utilityState.tenancies.filter { tenancy ->
+                val meterRoomId = utilityState.meters.firstOrNull { it.id == reading.meterId }?.roomId
                 tenancy.startDate <= reading.readingDate &&
                     (tenancy.endDate == null || tenancy.endDate >= reading.readingDate) &&
-                    (readingMeter?.roomId == null || tenancy.roomId == readingMeter?.roomId)
+                    (meterRoomId == null || tenancy.roomId == meterRoomId)
             },
             tenants = utilityState.tenants,
             saving = utilityState.saving,
