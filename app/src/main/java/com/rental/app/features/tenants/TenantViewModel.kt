@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-private data class TenantCreateRequestKey(
+internal data class TenantCreateRequestKey(
     val fullName: String,
     val phone: String,
     val email: String?,
