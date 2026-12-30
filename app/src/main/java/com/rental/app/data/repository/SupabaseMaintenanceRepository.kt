@@ -5,7 +5,6 @@ import com.rental.app.data.model.MaintenanceStatusPayload
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.filter.eq
 
 class SupabaseMaintenanceRepository(private val client: SupabaseClient) : MaintenanceRepository {
     private fun ownerId(): String = client.auth.currentUserOrNull()?.id

@@ -43,8 +43,20 @@ maestro test .maestro
 
 The debug application ID is `com.rental.app.debug`.
 
+## Supabase database tests
+
+The repository includes a local Supabase configuration in `supabase/config.toml`. Docker is required to run the database suite locally.
+
+```bash
+supabase start -x studio,imgproxy,edge-runtime,logflare,vector
+supabase db reset
+supabase test db
+```
+
+The reset applies every migration to a clean local Supabase database. The pgTAP suite then runs every `*.test.sql` file under `supabase/tests/`, including row-level security, payment, dashboard, document-storage and financial constraint regressions. These commands use local containers only; they do not connect to or modify a hosted Supabase project.
+
 ## CI
 
-GitHub Actions runs unit tests, launches an Android emulator for Compose UI tests, builds the debug APK, and uploads test reports and the APK as artifacts.
+GitHub Actions runs the Supabase migration and pgTAP suite in a dedicated job, alongside Android unit tests, emulator-based Compose UI tests, the debug APK build and Maestro journeys. The pgTAP console output, Android test reports and debug APK are uploaded as artifacts for 14 days.
 
-Maestro flow files are kept in `.maestro/`; a local Maestro CLI installation is required to run them. We will add a hosted Maestro Cloud job only if/when a cloud account and API credentials are configured.
+Maestro flow files are kept in `.maestro/`; a local Maestro CLI installation is required to run them. We do not require Maestro Cloud credentials.

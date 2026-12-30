@@ -38,6 +38,7 @@ object UtilityValidator {
         if (value <= BigDecimal.ZERO || value.scale().coerceAtLeast(0) > 4) return "Rate must be positive with up to four decimal places."
         return null
     }
+
     fun validateReading(previous: String, current: String, date: String, today: LocalDate = LocalDate.now()): String? {
         val before = previous.toBigDecimalOrNull() ?: return "Enter the previous meter reading."
         val after = current.toBigDecimalOrNull() ?: return "Enter the current meter reading."
@@ -47,22 +48,6 @@ object UtilityValidator {
         if (parsed.isAfter(today)) return "Reading date cannot be in the future."
         return null
     }
-    fun billReading(reading: UtilityReadingDto, tenancyId: String) {
-        if (_state.value.saving) return
-        val readingId = reading.id ?: return
-        val month = reading.readingDate.take(7) + "-01"
-        viewModelScope.launch {
-            _state.update { it.copy(saving = true, error = null, message = null) }
-            try {
-                repository.billReading(readingId, tenancyId, month)
-                _state.update { it.copy(saving = false, billedReadingIds = it.billedReadingIds + readingId, message = "Utility charge added to the selected tenancy's rent balance.") }
-            } catch (failure: Throwable) {
-                if (failure is CancellationException) throw failure
-                _state.update { it.copy(saving = false, error = failure.message ?: "Couldn't bill this utility reading.") }
-            }
-        }
-    }
-
 }
 
 class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() {
@@ -119,6 +104,22 @@ class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() 
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
                 _state.update { it.copy(saving = false, error = failure.message ?: "Couldn't save meter reading.") }
+            }
+        }
+    }
+
+    fun billReading(reading: UtilityReadingDto, tenancyId: String) {
+        if (_state.value.saving) return
+        val readingId = reading.id ?: return
+        val month = reading.readingDate.take(7) + "-01"
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, error = null, message = null) }
+            try {
+                repository.billReading(readingId, tenancyId, month)
+                _state.update { it.copy(saving = false, billedReadingIds = it.billedReadingIds + readingId, message = "Utility charge added to the selected tenancy's rent balance.") }
+            } catch (failure: Throwable) {
+                if (failure is CancellationException) throw failure
+                _state.update { it.copy(saving = false, error = failure.message ?: "Couldn't bill this utility reading.") }
             }
         }
     }

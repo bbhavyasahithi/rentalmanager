@@ -12,7 +12,6 @@ import kotlinx.serialization.json.put
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.filter.eq
 
 class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRepository {
     private fun ownerId() = client.auth.currentUserOrNull()?.id
@@ -25,19 +24,19 @@ class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRep
 
     override suspend fun getReadings(meterId: String): List<UtilityReadingDto> {
         ownerId()
-        return client.from("utility_readings").select { filter { eq("meter_id", meterId) } }.decodeList()
+        return client.from("utility_readings").select { filter { eq("meter_id", meterId) } }.decodeList<UtilityReadingDto>()
             .sortedByDescending { it.readingDate }
     }
 
     override suspend fun addMeter(meter: UtilityMeterDto): UtilityMeterDto {
         require(meter.landlordId == ownerId())
-        return client.from("utility_meters").insert(meter.copy(id = null)) { select() }.decodeSingle()
+        return client.from("utility_meters").insert(meter.copy(id = null)) { select() }.decodeSingle<UtilityMeterDto>()
     }
 
     override suspend fun updateMeter(meter: UtilityMeterDto): UtilityMeterDto {
         require(meter.landlordId == ownerId())
         val id = requireNotNull(meter.id)
-        return client.from("utility_meters").update(meter) { select(); filter { eq("id", id) } }.decodeSingle()
+        return client.from("utility_meters").update(meter) { select(); filter { eq("id", id) } }.decodeSingle<UtilityMeterDto>()
     }
 
     override suspend fun addReading(reading: UtilityReadingDto): UtilityReadingDto {
@@ -51,7 +50,7 @@ class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRep
             ratePerUnit = reading.ratePerUnit,
             notes = reading.notes
         )
-        return client.from("utility_readings").insert(payload) { select() }.decodeSingle()
+        return client.from("utility_readings").insert(payload) { select() }.decodeSingle<UtilityReadingDto>()
     }
     override suspend fun getCharges(): List<UtilityChargeDto> {
         ownerId()

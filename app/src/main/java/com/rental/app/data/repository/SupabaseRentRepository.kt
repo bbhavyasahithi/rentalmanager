@@ -7,9 +7,6 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
-import io.github.jan.supabase.postgrest.query.filter.eq
-import io.github.jan.supabase.postgrest.query.order
-import io.github.jan.supabase.postgrest.query.range
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -26,7 +23,7 @@ class SupabaseRentRepository(private val client: SupabaseClient) : RentRepositor
             val page = client.from("rent_records").select {
                 filter { eq("billing_month", month) }
                 order(column = "id", order = Order.ASCENDING)
-                range(offset..(offset + PAGE_SIZE - 1))
+                range(offset, offset + PAGE_SIZE - 1)
             }.decodeList<RentRecordDto>()
             result += page
             if (page.size < PAGE_SIZE) return result
