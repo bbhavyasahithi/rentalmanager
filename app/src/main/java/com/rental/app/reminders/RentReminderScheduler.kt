@@ -9,18 +9,47 @@ import java.time.LocalDate
 
 object RentReminderScheduler {
     private const val ACTION_REMINDER = "com.rental.app.action.RENT_REMINDER"
+    private const val PREFS = "rent_reminder_schedule"
+    private const val BILL_PREFIX = "bill."
 
     fun sync(context: Context, records: List<ReminderBill>) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         records.forEach { bill ->
-            val due = bill.dueDate
             if (bill.outstanding > 0.009) {
-                schedule(context, manager, bill.id, "Rent due soon", "Rent payment of Rs ${"%.2f".format(bill.outstanding)} is due on $due.", due.minusDays(3), 100)
-                schedule(context, manager, bill.id, "Rent overdue", "Rent payment of Rs ${"%.2f".format(bill.outstanding)} was due on $due.", due.plusDays(1), 200)
+                // Keep enough information to reconstruct alarms after Android clears
+                // them during a device reboot.
+                prefs.edit()
+                    .putString(dateKey(bill.id), bill.dueDate.toString())
+                    .putFloat(amountKey(bill.id), bill.outstanding.toFloat())
+                    .apply()
+                scheduleBill(context, manager, bill)
             } else {
-                cancel(context, bill.id, 100); cancel(context, bill.id, 200)
+                prefs.edit().remove(dateKey(bill.id)).remove(amountKey(bill.id)).apply()
+                cancel(context, bill.id, 100)
+                cancel(context, bill.id, 200)
             }
         }
+    }
+
+    fun restoreAfterReboot(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val bills = prefs.all.keys
+            .filter { it.startsWith(BILL_PREFIX) && it.endsWith(".date") }
+            .mapNotNull { key ->
+                val id = key.removePrefix(BILL_PREFIX).removeSuffix(".date")
+                val date = prefs.getString(key, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                val amount = prefs.getFloat(amountKey(id), 0f).toDouble()
+                if (date != null && amount > 0.009) ReminderBill(id, date, amount) else null
+            }
+        bills.forEach { scheduleBill(context, manager, it) }
+    }
+
+    private fun scheduleBill(context: Context, manager: AlarmManager, bill: ReminderBill) {
+        val due = bill.dueDate
+        schedule(context, manager, bill.id, "Rent due soon", "Rent payment of Rs ${"%.2f".format(bill.outstanding)} is due on $due.", due.minusDays(3), 100)
+        schedule(context, manager, bill.id, "Rent overdue", "Rent payment of Rs ${"%.2f".format(bill.outstanding)} was due on $due.", due.plusDays(1), 200)
     }
 
     private fun schedule(context: Context, manager: AlarmManager, id: String, title: String, message: String, date: LocalDate, kind: Int) {
@@ -33,7 +62,9 @@ object RentReminderScheduler {
         }
         val intent = Intent(context, RentReminderReceiver::class.java).apply {
             action = ACTION_REMINDER
-            putExtra("record_id", id); putExtra("title", title); putExtra("message", message)
+            putExtra("record_id", id)
+            putExtra("title", title)
+            putExtra("message", message)
         }
         val pending = PendingIntent.getBroadcast(context, requestCode(id, kind), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
@@ -42,10 +73,13 @@ object RentReminderScheduler {
     private fun cancel(context: Context, id: String, kind: Int) {
         val intent = Intent(context, RentReminderReceiver::class.java).apply { action = ACTION_REMINDER }
         PendingIntent.getBroadcast(context, requestCode(id, kind), intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
-            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(it); it.cancel()
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(it)
+            it.cancel()
         }
     }
 
+    private fun dateKey(id: String) = "$BILL_PREFIX$id.date"
+    private fun amountKey(id: String) = "$BILL_PREFIX$id.amount"
     private fun requestCode(id: String, kind: Int): Int = 31 * id.hashCode() + kind
 }
 
