@@ -1,0 +1,11 @@
+reconcile COMMAND: python3 tests/reconcile.py
+reconcile EXIT=0
+snapshot COMMAND: python3 tests/audit_snapshot.py
+snapshot EXIT=0
+fixtures COMMAND: python3 tests/check_fixtures.py
+fixtures EXIT=0
+gate-unit COMMAND: python3 -m unittest discover -s tests -p test_report_gate.py -v
+gate-unit EXIT=0
+intentional-red EXIT=1 (expected 1)
+missing-report-red EXIT=1 (expected 1)
+LOCAL QA ASSET CHECKS FINISHED. PRODUCT TESTS NOT EXECUTED.

@@ -1,0 +1,162 @@
+{
+  "compare": {
+    "repository_full_name": "bbhavyasahithi/rentalmanager",
+    "base": "d95685740434aeea0af8e4072a25f34756e18d22",
+    "head": "main",
+    "status": "identical",
+    "ahead_by": 0,
+    "behind_by": 0,
+    "total_commits": 0,
+    "too_large": null,
+    "base_commit": {
+      "sha": "d95685740434aeea0af8e4072a25f34756e18d22",
+      "url": "https://api.github.com/repos/bbhavyasahithi/rentalmanager/commits/d95685740434aeea0af8e4072a25f34756e18d22",
+      "html_url": "https://github.com/bbhavyasahithi/rentalmanager/commit/d95685740434aeea0af8e4072a25f34756e18d22"
+    },
+    "merge_base_commit": {
+      "sha": "d95685740434aeea0af8e4072a25f34756e18d22",
+      "url": "https://api.github.com/repos/bbhavyasahithi/rentalmanager/commits/d95685740434aeea0af8e4072a25f34756e18d22",
+      "html_url": "https://github.com/bbhavyasahithi/rentalmanager/commit/d95685740434aeea0af8e4072a25f34756e18d22"
+    },
+    "files": []
+  },
+  "push": {
+    "workflow_runs": [
+      {
+        "id": 52565540947,
+        "name": "CI",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 46,
+        "jobs_url": "https://api.github.com/repos/bbhavyasahithi/rentalmanager/actions/runs/52565540947/jobs",
+        "logs_url": "https://api.github.com/repos/bbhavyasahithi/rentalmanager/actions/runs/52565540947/logs",
+        "workflow_id": 472822553
+      }
+    ]
+  },
+  "dispatch": {
+    "workflow_runs": []
+  },
+  "pull_request": {
+    "workflow_runs": []
+  },
+  "jobs": {
+    "jobs": [
+      {
+        "id": 162643690946,
+        "name": "Repository, unit, UI and journey tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_id": 52565540947,
+        "logs_url": null,
+        "steps": [
+          {
+            "name": "Set up job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 1
+          },
+          {
+            "name": "Check out repository",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 2
+          },
+          {
+            "name": "Validate repository structure",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 3
+          },
+          {
+            "name": "Set up JDK 17",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 4
+          },
+          {
+            "name": "Set up Gradle",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 5
+          },
+          {
+            "name": "Configure Android SDK",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 6
+          },
+          {
+            "name": "Install Android SDK packages",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 7
+          },
+          {
+            "name": "Run local unit tests",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 8
+          },
+          {
+            "name": "Build debug APK",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 9
+          },
+          {
+            "name": "Install Maestro CLI",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 10
+          },
+          {
+            "name": "Run Compose and Maestro tests on Android emulator",
+            "status": "completed",
+            "conclusion": "failure",
+            "number": 11
+          },
+          {
+            "name": "Upload debug APK",
+            "status": "completed",
+            "conclusion": "skipped",
+            "number": 12
+          },
+          {
+            "name": "Upload Android test reports",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 13
+          },
+          {
+            "name": "Post Set up Gradle",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 24
+          },
+          {
+            "name": "Post Set up JDK 17",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 25
+          },
+          {
+            "name": "Post Check out repository",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 26
+          },
+          {
+            "name": "Complete job",
+            "status": "completed",
+            "conclusion": "success",
+            "number": 27
+          }
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "artifacts": []
+  }
+}

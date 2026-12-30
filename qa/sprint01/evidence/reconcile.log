@@ -1,0 +1,5 @@
+scope {'DESIGN_DEPENDENT': 15, 'MIXED': 37, 'DESIGN_INDEPENDENT': 115}
+readiness {'READY': 53, 'KNOWN_GAP': 4, 'INFRA_REQUIRED': 14, 'DECISION_REQUIRED': 10, 'BLOCKED_FEATURE': 86}
+execution_status {'NOT_RUN': 15, 'BLOCKED': 150, 'FAIL': 2}
+priority {'P1': 35, 'P0': 132}
+P0 status {'BLOCKED': 128, 'NOT_RUN': 2, 'FAIL': 2}

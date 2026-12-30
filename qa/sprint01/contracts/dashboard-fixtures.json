@@ -1,0 +1,17 @@
+{
+  "id": "NL-QA-128..134",
+  "today": "2027-02-10",
+  "owner": "A",
+  "properties": [{"id":"P1","owner":"A"},{"id":"P2","owner":"A"},{"id":"P3","owner":"B"}],
+  "rooms": [{"id":"R1","property":"P1"},{"id":"R2","property":"P1"},{"id":"R3","property":"P1"},{"id":"R4","property":"P2"},{"id":"R5","property":"P2"},{"id":"R6","property":"P3"}],
+  "tenancies": [{"room":"R1","start":"2026-12-01","end":null},{"room":"R2","start":"2027-01-01","end":null},{"room":"R3","start":"2027-03-01","end":null},{"room":"R4","start":"2026-12-01","end":"2027-01-10"},{"room":"R6","start":"2027-01-01","end":null}],
+  "rent": [{"id":"J1","property":"P1","period":"2027-01","paise":1000000},{"id":"J2","property":"P2","period":"2027-01","paise":800000},{"id":"F1","property":"P1","period":"2027-02","paise":1200000},{"id":"B1","property":"P3","period":"2027-01","paise":2000000}],
+  "payments": [{"id":"PAY1","rent":"J1","paise":300000,"date":"2027-02-02"},{"id":"PAY2","rent":"J1","paise":200000,"date":"2027-01-10"},{"id":"PAY3","rent":"J2","paise":800000,"date":"2027-01-11"},{"id":"PAY4","rent":"B1","paise":1000000,"date":"2027-01-08"}],
+  "reversals": [{"id":"REV1","payment":"PAY2","reason":"Synthetic correction"}],
+  "expected_counts": {"properties":2,"rooms":5,"occupied":2,"vacant":3},
+  "expected": [
+    {"period":"2027-01","property":null,"expected":1800000,"collected":1100000,"outstanding":700000,"outstanding_record_ids":["J1"]},
+    {"period":"2027-01","property":"P1","expected":1000000,"collected":300000,"outstanding":700000,"outstanding_record_ids":["J1"]},
+    {"period":"2027-02","property":"P1","expected":1200000,"collected":0,"outstanding":1200000,"outstanding_record_ids":["F1"]}
+  ]
+}

@@ -1,0 +1,22 @@
+test_aggregate_failure (test_report_gate.GateTests.test_aggregate_failure) ... ok
+test_count_mismatch (test_report_gate.GateTests.test_count_mismatch) ... ok
+test_disabled_count (test_report_gate.GateTests.test_disabled_count) ... ok
+test_duplicate (test_report_gate.GateTests.test_duplicate) ... ok
+test_error (test_report_gate.GateTests.test_error) ... ok
+test_failure (test_report_gate.GateTests.test_failure) ... ok
+test_malformed (test_report_gate.GateTests.test_malformed) ... ok
+test_missing_class (test_report_gate.GateTests.test_missing_class) ... ok
+test_missing_file (test_report_gate.GateTests.test_missing_file) ... ok
+test_missing_identity (test_report_gate.GateTests.test_missing_identity) ... ok
+test_missing_required (test_report_gate.GateTests.test_missing_required) ... ok
+test_nonempty (test_report_gate.GateTests.test_nonempty) ... ok
+test_notrun_status (test_report_gate.GateTests.test_notrun_status) ... ok
+test_root_aggregate_mismatch (test_report_gate.GateTests.test_root_aggregate_mismatch) ... ok
+test_skipped (test_report_gate.GateTests.test_skipped) ... ok
+test_wrong_root (test_report_gate.GateTests.test_wrong_root) ... ok
+test_zero (test_report_gate.GateTests.test_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.002s
+
+OK
