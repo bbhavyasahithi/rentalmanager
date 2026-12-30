@@ -81,6 +81,13 @@ class TenantViewModelTest {
         assertEquals("New Name", viewModel.state.value.tenants.single().fullName)
     }
 
+    @Test
+    fun typedTenantRequestKey_doesNotCollideWhenFieldsContainDelimiter() {
+        val first = TenantCreateRequestKey("A|B", "1234567890", null, null, null)
+        val second = TenantCreateRequestKey("A", "B|1234567890", null, null, null)
+        assertFalse(first == second)
+    }
+
     private fun tenant(id: String, name: String) = TenantDto(
         id = id, landlordId = "landlord-1", fullName = name, phone = "9876543210"
     )
