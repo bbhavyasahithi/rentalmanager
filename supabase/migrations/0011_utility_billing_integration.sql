@@ -1,4 +1,5 @@
 -- M10: attach utility readings to a tenancy's monthly rent snapshot.
+alter table public.utility_readings add constraint utility_readings_id_owner_unique unique(id,landlord_id);
 alter table public.rent_records
  add column if not exists utility_due numeric(12,2) not null default 0 check(utility_due >= 0);
 create table if not exists public.utility_charges (
@@ -7,7 +8,7 @@ create table if not exists public.utility_charges (
  reading_id uuid not null,
  tenancy_id uuid not null,
  rent_record_id uuid not null,
- amount numeric(12,2) not null check(amount > 0),
+ amount numeric(12,2) not null check(amount >= 0),
  created_at timestamptz not null default now(),
  constraint utility_charges_reading_unique unique(reading_id),
  constraint utility_charges_reading_owner_fk foreign key(reading_id,landlord_id)
@@ -44,7 +45,7 @@ begin
  if p_billing_month is null or p_billing_month <> date_trunc('month',p_billing_month)::date then
   raise exception 'Billing month must be the first day of a month' using errcode='22023';
  end if;
- select * into v_reading from public.utility_readings where id=p_reading_id and landlord_id=v_owner;
+ select * into v_reading from public.utility_readings where id=p_reading_id and landlord_id=v_owner for update;
  if not found then raise exception 'Utility reading not found' using errcode='P0002'; end if;
  select * into v_meter from public.utility_meters where id=v_reading.meter_id and landlord_id=v_owner;
  if not found then raise exception 'Utility meter not found' using errcode='P0002'; end if;
