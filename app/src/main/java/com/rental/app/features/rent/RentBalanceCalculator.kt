@@ -25,7 +25,7 @@ object RentBalanceCalculator {
                 .fold(BigDecimal.ZERO) { total, payment ->
                     total.add(BigDecimal.valueOf(payment.amount))
                 }.setScale(2, RoundingMode.HALF_UP)
-            val rentDue = BigDecimal.valueOf(record.rentDue).setScale(2, RoundingMode.HALF_UP)
+            val rentDue = BigDecimal.valueOf(record.totalDue).setScale(2, RoundingMode.HALF_UP)
             val outstandingAmount = rentDue.subtract(paidAmount).max(BigDecimal.ZERO)
             val paid = paidAmount.toDouble()
             val outstanding = outstandingAmount.toDouble()
