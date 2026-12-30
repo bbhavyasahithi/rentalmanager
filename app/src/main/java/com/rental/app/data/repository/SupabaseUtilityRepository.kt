@@ -30,13 +30,13 @@ class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRep
 
     override suspend fun addMeter(meter: UtilityMeterDto): UtilityMeterDto {
         require(meter.landlordId == ownerId())
-        return client.from("utility_meters").insert(meter.copy(id = null)) { select() }.decodeSingle()
+        return client.from("utility_meters").insert(meter.copy(id = null)) { select() }.decodeSingle<UtilityMeterDto>()
     }
 
     override suspend fun updateMeter(meter: UtilityMeterDto): UtilityMeterDto {
         require(meter.landlordId == ownerId())
         val id = requireNotNull(meter.id)
-        return client.from("utility_meters").update(meter) { select(); filter { eq("id", id) } }.decodeSingle()
+        return client.from("utility_meters").update(meter) { select(); filter { eq("id", id) } }.decodeSingle<UtilityMeterDto>()
     }
 
     override suspend fun addReading(reading: UtilityReadingDto): UtilityReadingDto {
