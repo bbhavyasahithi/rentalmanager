@@ -12,6 +12,7 @@ Core workflow: **Property → Rooms → Tenant Registration → Room Assignment 
 4. **M4 — Rent and payments:** monthly rent snapshots, proration, partial payments, payment history, audited reversals, and balance calculations.
 5. **M5 — Dashboard:** expected, collected, outstanding and occupancy summaries, billing-month/property filters, and drill-down navigation.
 6. **M6 — Security deposits:** append-only per-tenancy ledger for received deposits, deductions, and refunds, with reason validation, idempotency, landlord RLS, and balance protection.
+7. **M7 — Property expenses:** property-level expense tracking with categories, dates, notes, add/edit/delete, landlord RLS, and per-property totals.
 
 ## Core integrity rules
 - Landlord-owned records are scoped by landlord_id and protected by RLS.
@@ -23,13 +24,14 @@ Core workflow: **Property → Rooms → Tenant Registration → Room Assignment 
 - Deposit balance equals received deposits minus deductions and refunds.
 
 ## Current implementation status
-M1–M5 source code is present, including Android routes, repositories, ViewModels, database migrations, and tests. M6 currently has its database migration, secure RPC, pgTAP test file, repository, ViewModel, tenancy-screen UI for receiving deposits, deductions and refunds, and input-validation tests.
+M1–M5 source code is present, including Android routes, repositories, ViewModels, database migrations, and tests. M6 has its database migration, secure RPC, pgTAP test file, repository, ViewModel, tenancy-screen UI, and input-validation tests. M7 has its property-expense migration, RLS policies, pgTAP test file, Android repository, ViewModel, validation tests, and property-detail UI.
 
 Source presence is not test evidence. Android builds, automated test suites, database migrations, RLS isolation, and real backend workflows still require execution and verification. No release-ready APK is claimed.
 
 ## Remaining product scope
-- M6 Android deposit UI and end-to-end verification.
-- Property expenses and additional/utility charges.
+- End-to-end verification of M6 security deposits and M7 property expenses.
+- Consolidated monthly income-versus-expense dashboard/reporting.
+- Utility meter readings and additional/utility charge calculation.
 - Receipts and sharing.
 - Reports and exports.
 - Rent reminders and notifications.
