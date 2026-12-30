@@ -13,6 +13,7 @@ Core workflow: **Property → Rooms → Tenant Registration → Room Assignment 
 5. **M5 — Dashboard:** expected, collected, outstanding and occupancy summaries, billing-month/property filters, and drill-down navigation.
 6. **M6 — Security deposits:** append-only per-tenancy ledger for received deposits, deductions, and refunds, with reason validation, idempotency, landlord RLS, and balance protection.
 7. **M7 — Property expenses:** property-level expense tracking with categories, dates, notes, add/edit/delete, landlord RLS, and per-property totals.
+8. **M8 — Financial dashboard:** monthly expense totals, net rental income after expenses, and property-wise expense breakdown alongside rent collection metrics.
 
 ## Core integrity rules
 - Landlord-owned records are scoped by landlord_id and protected by RLS.
@@ -30,7 +31,7 @@ Source presence is not test evidence. Android builds, automated test suites, dat
 
 ## Remaining product scope
 - End-to-end verification of M6 security deposits and M7 property expenses.
-- Consolidated monthly income-versus-expense dashboard/reporting.
+- End-to-end verification of the M8 monthly income-versus-expense dashboard.
 - Utility meter readings and additional/utility charge calculation.
 - Receipts and sharing.
 - Reports and exports.
