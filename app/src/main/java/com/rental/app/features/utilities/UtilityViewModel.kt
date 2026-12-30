@@ -7,6 +7,7 @@ import com.rental.app.data.model.UtilityReadingDto
 import com.rental.app.data.model.TenancyDto
 import com.rental.app.data.model.TenantDto
 import com.rental.app.data.repository.UtilityRepository
+import com.rental.app.time.BusinessClock
 import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -39,7 +40,7 @@ object UtilityValidator {
         return null
     }
 
-    fun validateReading(previous: String, current: String, date: String, today: LocalDate = LocalDate.now()): String? {
+    fun validateReading(previous: String, current: String, date: String, today: LocalDate = BusinessClock.today()): String? {
         val before = previous.toBigDecimalOrNull() ?: return "Enter the previous meter reading."
         val after = current.toBigDecimalOrNull() ?: return "Enter the current meter reading."
         if (before < BigDecimal.ZERO || after < before) return "Current reading cannot be lower than previous reading."
@@ -51,11 +52,26 @@ object UtilityValidator {
 }
 
 class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() {
+    private var loadVersion = 0
     private val _state = MutableStateFlow(UtilityState())
     val state: StateFlow<UtilityState> = _state.asStateFlow()
 
     fun load(propertyId: String, landlordId: String) {
-        _state.update { it.copy(propertyId = propertyId, landlordId = landlordId, loading = true, error = null) }
+        val requestVersion = ++loadVersion
+        _state.update {
+            it.copy(
+                propertyId = propertyId,
+                landlordId = landlordId,
+                meters = emptyList(),
+                tenancies = emptyList(),
+                tenants = emptyList(),
+                billedReadingIds = emptySet(),
+                readingsByMeter = emptyMap(),
+                loading = true,
+                error = null,
+                message = null
+            )
+        }
         viewModelScope.launch {
             try {
                 val meters = repository.getMeters(propertyId)
@@ -63,10 +79,23 @@ class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() 
                 val charges = repository.getCharges()
                 val tenancies = repository.getTenancies(propertyId)
                 val tenants = repository.getTenants()
-                _state.update { it.copy(meters = meters, readingsByMeter = readings, tenancies = tenancies, tenants = tenants, billedReadingIds = charges.mapTo(mutableSetOf()) { it.readingId }, loading = false) }
+                if (requestVersion == loadVersion) {
+                    _state.update {
+                        it.copy(
+                            meters = meters,
+                            readingsByMeter = readings,
+                            tenancies = tenancies,
+                            tenants = tenants,
+                            billedReadingIds = charges.mapTo(mutableSetOf()) { charge -> charge.readingId },
+                            loading = false
+                        )
+                    }
+                }
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
-                _state.update { it.copy(loading = false, error = failure.message ?: "Couldn't load utility meters.") }
+                if (requestVersion == loadVersion) {
+                    _state.update { it.copy(loading = false, error = failure.message ?: "Couldn't load utility meters.") }
+                }
             }
         }
     }
