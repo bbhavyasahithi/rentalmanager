@@ -75,9 +75,10 @@ class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() 
             try {
                 val meters = repository.getMeters(propertyId)
                 val readings = meters.mapNotNull { meter -> meter.id?.let { id -> id to repository.getReadings(id) } }.toMap()
+                val charges = repository.getCharges()
                 val tenancies = repository.getTenancies(propertyId)
                 val tenants = repository.getTenants()
-                _state.update { it.copy(meters = meters, readingsByMeter = readings, tenancies = tenancies, tenants = tenants, loading = false) }
+                _state.update { it.copy(meters = meters, readingsByMeter = readings, tenancies = tenancies, tenants = tenants, billedReadingIds = charges.mapTo(mutableSetOf()) { it.readingId }, loading = false) }
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
                 _state.update { it.copy(loading = false, error = failure.message ?: "Couldn't load utility meters.") }
