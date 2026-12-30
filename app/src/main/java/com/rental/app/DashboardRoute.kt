@@ -132,6 +132,37 @@ internal fun DashboardRoute(
                 DashboardMetric("Outstanding", DashboardMoneyFormatter.format(summary.outstanding), Modifier.fillMaxWidth())
             }
             item {
+                Text("Financial overview", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DashboardMetric("Expenses", DashboardMoneyFormatter.format(summary.totalExpenses), Modifier.weight(1f))
+                    DashboardMetric("Net income", DashboardMoneyFormatter.format(summary.netIncome), Modifier.weight(1f))
+                }
+                Text(
+                    "Net income = rent collected − recorded property expenses",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (summary.expensesByProperty.isNotEmpty()) {
+                item {
+                    Text("Expenses by property", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+                items(summary.expensesByProperty, key = { "expense-" + it.propertyId }) { expense ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(16.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(expense.propertyName, fontWeight = FontWeight.SemiBold)
+                                Text("${expense.expenseCount} expense(s)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Text(DashboardMoneyFormatter.format(expense.total), fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+            item {
                 Text("Outstanding rent", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 if (summary.outstandingItems.isEmpty()) {
                     Text("No outstanding rent for this month and property scope.")
