@@ -10,6 +10,7 @@ import java.net.URL
 sealed interface ConnectivityResult {
     data object Connected : ConnectivityResult
     data object NotConfigured : ConnectivityResult
+    data object InvalidConfiguration : ConnectivityResult
     data object TimedOut : ConnectivityResult
     data object NetworkUnavailable : ConnectivityResult
     data object ServiceUnavailable : ConnectivityResult
@@ -19,7 +20,11 @@ sealed interface ConnectivityResult {
  * Checks the Supabase Auth health endpoint away from the main thread.
  * Response bodies and credentials are deliberately never logged or returned.
  */
-class SupabaseConnectivityChecker {
+class SupabaseConnectivityChecker(
+    private val openConnection: (URL) -> HttpURLConnection = {
+        it.openConnection() as HttpURLConnection
+    }
+) {
     suspend fun check(config: SupabaseConfig): ConnectivityResult {
         if (!config.isConfigured) return ConnectivityResult.NotConfigured
 
@@ -27,16 +32,18 @@ class SupabaseConnectivityChecker {
             var connection: HttpURLConnection? = null
             try {
                 val endpoint = config.projectUrl.trimEnd('/') + "/auth/v1/health"
-                connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                connection = openConnection(URL(endpoint)).apply {
                     requestMethod = "GET"
                     connectTimeout = CONNECT_TIMEOUT_MS
                     readTimeout = READ_TIMEOUT_MS
                     setRequestProperty("apikey", config.publishableKey)
                     setRequestProperty("Accept", "application/json")
                 }
-                val status = connection.responseCode
-                if (status in 200..299) ConnectivityResult.Connected
-                else ConnectivityResult.ServiceUnavailable
+                when (connection.responseCode) {
+                    in 200..299 -> ConnectivityResult.Connected
+                    401, 403 -> ConnectivityResult.InvalidConfiguration
+                    else -> ConnectivityResult.ServiceUnavailable
+                }
             } catch (_: SocketTimeoutException) {
                 ConnectivityResult.TimedOut
             } catch (_: IOException) {
