@@ -32,14 +32,15 @@ class SupabaseConnectivityChecker(
             var connection: HttpURLConnection? = null
             try {
                 val endpoint = config.projectUrl.trimEnd('/') + "/auth/v1/health"
-                connection = openConnection(URL(endpoint)).apply {
+                val activeConnection = openConnection(URL(endpoint)).apply {
                     requestMethod = "GET"
                     connectTimeout = CONNECT_TIMEOUT_MS
                     readTimeout = READ_TIMEOUT_MS
                     setRequestProperty("apikey", config.publishableKey)
                     setRequestProperty("Accept", "application/json")
                 }
-                when (connection.responseCode) {
+                connection = activeConnection
+                when (activeConnection.responseCode) {
                     in 200..299 -> ConnectivityResult.Connected
                     401, 403 -> ConnectivityResult.InvalidConfiguration
                     else -> ConnectivityResult.ServiceUnavailable
