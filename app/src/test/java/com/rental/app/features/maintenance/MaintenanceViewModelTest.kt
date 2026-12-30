@@ -126,10 +126,9 @@ private class FakeMaintenanceRepository : MaintenanceRepository {
         id: String, status: String, scheduledDate: String?, completedDate: String?, resolutionNotes: String?
     ): MaintenanceRequestDto {
         statusCalls++
-        val updated = requests.firstOrNull { it.id == id }?.copy(
-            status = status, scheduledDate = scheduledDate,
-            completedDate = completedDate, resolutionNotes = resolutionNotes
-        ) ?: request().copy(
+        val existing = requests.firstOrNull { it.id == id }
+            ?: error("Maintenance request not found.")
+        val updated = existing.copy(
             status = status, scheduledDate = scheduledDate,
             completedDate = completedDate, resolutionNotes = resolutionNotes
         )
