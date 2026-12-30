@@ -1,4 +1,5 @@
 -- M5 dashboard aggregates, property scope, reversals and landlord isolation.
+-- Keep the fixture aligned with the tenancy end-date schema.
 begin;
 select plan(41);
 
