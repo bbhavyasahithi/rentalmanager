@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import com.rental.app.time.BusinessClock
 import java.time.LocalDate
 
@@ -21,7 +22,7 @@ object RentReminderScheduler {
                 // them during a device reboot.
                 prefs.edit()
                     .putString(dateKey(bill.id), bill.dueDate.toString())
-                    .putFloat(amountKey(bill.id), bill.outstanding.toFloat())
+                    .putString(amountKey(bill.id), bill.outstanding.toString())
                     .apply()
                 scheduleBill(context, manager, bill)
             } else {
@@ -40,7 +41,7 @@ object RentReminderScheduler {
             .mapNotNull { key ->
                 val id = key.removePrefix(BILL_PREFIX).removeSuffix(".date")
                 val date = prefs.getString(key, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                val amount = prefs.getFloat(amountKey(id), 0f).toDouble()
+                val amount = prefs.getString(amountKey(id), null)?.toDoubleOrNull() ?: 0.0
                 if (date != null && amount > 0.009) ReminderBill(id, date, amount) else null
             }
         bills.forEach { scheduleBill(context, manager, it) }
@@ -65,14 +66,18 @@ object RentReminderScheduler {
             putExtra("record_id", id)
             putExtra("title", title)
             putExtra("message", message)
+            data = reminderUri(id, kind)
         }
-        val pending = PendingIntent.getBroadcast(context, requestCode(id, kind), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val pending = PendingIntent.getBroadcast(context, kind, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pending)
     }
 
     private fun cancel(context: Context, id: String, kind: Int) {
-        val intent = Intent(context, RentReminderReceiver::class.java).apply { action = ACTION_REMINDER }
-        PendingIntent.getBroadcast(context, requestCode(id, kind), intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
+        val intent = Intent(context, RentReminderReceiver::class.java).apply {
+            action = ACTION_REMINDER
+            data = reminderUri(id, kind)
+        }
+        PendingIntent.getBroadcast(context, kind, intent, PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)?.let {
             (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(it)
             it.cancel()
         }
@@ -80,7 +85,8 @@ object RentReminderScheduler {
 
     private fun dateKey(id: String) = "$BILL_PREFIX$id.date"
     private fun amountKey(id: String) = "$BILL_PREFIX$id.amount"
-    private fun requestCode(id: String, kind: Int): Int = 31 * id.hashCode() + kind
+    private fun reminderUri(id: String, kind: Int): Uri =
+        Uri.Builder().scheme("rentalmanager").authority("rent-reminder").appendPath(id).appendPath(kind.toString()).build()
 }
 
 data class ReminderBill(val id: String, val dueDate: LocalDate, val outstanding: Double)
