@@ -3,6 +3,12 @@ package com.rental.app.data.repository
 import com.rental.app.data.model.UtilityMeterDto
 import com.rental.app.data.model.UtilityReadingDto
 import com.rental.app.data.model.UtilityReadingInsertPayload
+import com.rental.app.data.model.UtilityChargeDto
+import com.rental.app.data.model.TenancyDto
+import com.rental.app.data.model.TenantDto
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -46,5 +52,23 @@ class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRep
             notes = reading.notes
         )
         return client.from("utility_readings").insert(payload) { select() }.decodeSingle()
+    }
+    override suspend fun getTenancies(propertyId: String): List<TenancyDto> {
+        ownerId()
+        return client.from("tenancies").select { filter { eq("property_id", propertyId) } }.decodeList()
+    }
+
+    override suspend fun getTenants(): List<TenantDto> {
+        ownerId()
+        return client.from("tenants").select().decodeList()
+    }
+
+    override suspend fun billReading(readingId: String, tenancyId: String, billingMonth: String): UtilityChargeDto {
+        ownerId()
+        return client.postgrest.rpc("bill_utility_reading", buildJsonObject {
+            put("p_reading_id", readingId)
+            put("p_tenancy_id", tenancyId)
+            put("p_billing_month", billingMonth)
+        }).decodeAs<UtilityChargeDto>()
     }
 }
