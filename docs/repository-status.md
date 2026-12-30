@@ -8,8 +8,9 @@
 - Tenant and tenancy repositories, ViewModels, and Compose routes.
 - Rent generation, payment recording, payment reversal, balance calculation, and rent UI.
 - Dashboard summary RPC, repository, ViewModel, dashboard UI, filters, and drill-down navigation.
-- Supabase migrations and pgTAP test files for M1–M6.
-- M6 security-deposit append-only ledger migration, RPC, tests, and backend design notes.
+- Supabase migrations and pgTAP test files for M1–M7.
+- M6 security-deposit append-only ledger migration, RPC, tests, repository, ViewModel, and tenancy-screen UI.
+- M7 property expense migration, landlord-scoped RLS, pgTAP tests, repository, ViewModel, validation, and property-detail UI for add/edit/delete and expense totals.
 
 ## Not yet verified or not yet available
 - No successful Android build or APK installation has been recorded in this repository status.
@@ -18,7 +19,8 @@
 - Authentication, RLS isolation, rent, payment concurrency, and deposit RPCs still require execution against a real local/hosted Supabase environment.
 - The M6 security-deposit backend and tenancy-screen UI are present; the end-to-end workflow still requires Android and Supabase verification.
 - Security deposits are not yet included in dashboard/reporting.
-- Expenses, utility charges, receipts, exports, reminders, and document storage remain unimplemented.
+- Utility meter readings/charge calculation, receipts, exports, reminders, and document storage remain unimplemented.
+- Expense totals are currently property-level; consolidated monthly income-versus-expense reporting is not yet implemented.
 - Signed release APK/AAB and Play Store readiness are not established.
 
 ## Release policy
