@@ -448,13 +448,14 @@ class RentViewModelTest {
                 return PaymentReversalDto(id = "reversal-1", paymentId = paymentId, reason = reason)
             }
         }
-        val savedValues = mutableMapOf<String, Any?>()
-        val first = RentViewModel(repository, SavedStateHandle(savedValues))
+        val firstHandle = SavedStateHandle()
+        val first = RentViewModel(repository, firstHandle)
         first.reversePayment("payment-1", first.reversalRequestReason("payment-1", "Incorrect entry"))
         advanceUntilIdle()
         assertEquals("Connection lost after reversal request", first.state.value.reversalError)
 
-        val restored = RentViewModel(repository, SavedStateHandle(savedValues))
+        val restoredState = firstHandle.keys().associateWith { key -> firstHandle.get<Any?>(key) }
+        val restored = RentViewModel(repository, SavedStateHandle(restoredState))
         val retryReason = restored.reversalRequestReason("payment-1", "A different edited reason")
         assertEquals("Incorrect entry", retryReason)
         restored.reversePayment("payment-1", retryReason)
