@@ -39,10 +39,10 @@ select is(
     'landlord A cannot read landlord B profile'
 );
 select results_eq(
-    $update public.profiles
+    $$update public.profiles
       set full_name = 'Landlord A Updated'
       where id = '11111111-1111-4111-8111-111111111111'
-      returning id$,
+      returning id$$,
     ARRAY['11111111-1111-4111-8111-111111111111'::uuid],
     'landlord A can update their own profile'
 );
