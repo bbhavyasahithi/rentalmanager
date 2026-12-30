@@ -24,10 +24,6 @@ create table if not exists public.property_documents (
    references public.tenants(id, landlord_id) on delete restrict,
  constraint property_documents_tenancy_owner_fk foreign key (tenancy_id, landlord_id)
    references public.tenancies(id, landlord_id) on delete restrict,
- constraint property_documents_tenancy_property_fk foreign key (tenancy_id, property_id)
-   references public.tenancies(id, property_id) on delete restrict,
- constraint property_documents_tenant_tenancy_fk foreign key (tenancy_id, tenant_id)
-   references public.tenancies(id, tenant_id) on delete restrict,
  constraint property_documents_tenancy_requires_tenant check (tenancy_id is null or tenant_id is not null)
 );
 create index if not exists property_documents_owner_property_idx
