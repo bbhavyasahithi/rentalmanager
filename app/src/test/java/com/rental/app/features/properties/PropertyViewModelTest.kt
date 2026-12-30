@@ -39,7 +39,7 @@ class PropertyViewModelTest {
     fun loadProperties_populatesState() {
         repository.properties += property("p1")
         viewModel.loadProperties()
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
         assertEquals(listOf("p1"), viewModel.state.value.properties.map { it.id })
         assertFalse(viewModel.state.value.isLoading)
         assertNull(viewModel.state.value.errorMessage)
@@ -48,7 +48,7 @@ class PropertyViewModelTest {
     @Test
     fun addProperty_persistsAndAppendsCreatedProperty() {
         viewModel.addProperty("Home", "12 Main Road", "Hyderabad", "Telangana", "500001", "Near park")
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
         assertEquals(1, repository.addPropertyCalls)
         assertEquals("Home", viewModel.state.value.properties.single().name)
         assertFalse(viewModel.state.value.isSaving)
@@ -58,13 +58,13 @@ class PropertyViewModelTest {
     fun addProperty_retryAfterUncertainResponseReusesRequestId() {
         repository.failPropertyAfterPersistOnce = true
         viewModel.addProperty("Home", "12 Main Road", "Hyderabad", "Telangana", "500001")
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
         assertFalse(viewModel.state.value.isSaving)
         assertEquals(1, repository.properties.size)
         val firstId = repository.properties.single().id
 
         viewModel.addProperty("Home", "12 Main Road", "Hyderabad", "Telangana", "500001")
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, repository.properties.size)
         assertEquals(firstId, viewModel.state.value.properties.single().id)
@@ -81,7 +81,7 @@ class PropertyViewModelTest {
     @Test
     fun addRoom_addsRoomToSelectedPropertyState() {
         viewModel.addRoom("p1", "A-101", "First")
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
         assertEquals("A-101", viewModel.state.value.roomsByProperty["p1"]?.single()?.roomNumber)
         assertFalse(viewModel.state.value.isSaving)
     }
@@ -89,7 +89,7 @@ class PropertyViewModelTest {
     @Test
     fun addProperty_trimsValuesBeforePersistence() {
         viewModel.addProperty("  Home  ", "  12 Main Road  ", " Hyderabad ", " Telangana ", " 500001 ", "  Near park  ")
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
         assertEquals("Home", repository.properties.single().name)
         assertEquals("12 Main Road", repository.properties.single().fullAddress)
         assertEquals("Near park", repository.properties.single().description)
@@ -99,7 +99,7 @@ class PropertyViewModelTest {
     fun addRoom_duplicateIdentifierShowsActionableMessage() {
         repository.failRoomInsert = true
         viewModel.addRoom("p1", "A-101")
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
         assertEquals("That room number is already used in this property. Choose a different one.", viewModel.state.value.errorMessage)
         assertFalse(viewModel.state.value.isSaving)
     }
@@ -108,9 +108,9 @@ class PropertyViewModelTest {
     fun updateProperty_replacesMatchingProperty() {
         repository.properties += property("p1")
         viewModel.loadProperties()
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
         viewModel.updateProperty(property("p1").copy(name = "Updated"))
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
         assertEquals("Updated", viewModel.state.value.properties.single().name)
     }
 
@@ -118,7 +118,7 @@ class PropertyViewModelTest {
     fun repositoryFailure_exposesFriendlyMessageAndStopsLoading() {
         repository.failReads = true
         viewModel.loadProperties()
-        runCurrent()
+        dispatcher.scheduler.advanceUntilIdle()
         assertEquals("We couldn't save or load this information. Please try again. Your entries are still here.", viewModel.state.value.errorMessage)
         assertFalse(viewModel.state.value.isLoading)
     }
