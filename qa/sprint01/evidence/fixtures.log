@@ -1,0 +1,9 @@
+test_dashboard (__main__.FixtureChecks.test_dashboard) ... ok
+test_local_date (__main__.FixtureChecks.test_local_date) ... ok
+test_payments (__main__.FixtureChecks.test_payments) ... ok
+test_rent (__main__.FixtureChecks.test_rent) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK

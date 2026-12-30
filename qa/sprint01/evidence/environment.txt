@@ -1,0 +1,20 @@
+Probe: read-only local environment; no paid resources provisioned.
+Wed Dec 30 12:43:36 IST 2026
+Linux x86_64
+Python 3.12.16
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-deb13u1-Debian)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-deb13u1-Debian, mixed mode, sharing)
+gradle: MISSING
+kotlinc: MISSING
+adb: MISSING
+emulator: MISSING
+sdkmanager: MISSING
+maestro: MISSING
+psql: MISSING
+docker: MISSING
+gh: /usr/bin/gh
+KVM unavailable
+/opt/android absent
+/usr/local/lib/android/sdk absent
+/home/agent/.gradle absent

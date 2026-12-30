@@ -1,0 +1,24 @@
+Source: job 162643690946 run 52565540947; read-only decoded GitHub logs. Selected timestamped lines with original line numbers; full logs available on GitHub. No secrets intentionally included.
+line 517: 2026-12-29T16:38:54.0723777Z > Task :app:compileDebugJavaWithJavac NO-SOURCE
+line 521: 2026-12-29T16:38:54.1732638Z > Task :app:compileDebugUnitTestKotlin NO-SOURCE
+line 522: 2026-12-29T16:38:54.1733996Z > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+line 523: 2026-12-29T16:38:54.1735053Z > Task :app:processDebugUnitTestJavaRes NO-SOURCE
+line 524: 2026-12-29T16:38:54.1736255Z > Task :app:testDebugUnitTest NO-SOURCE
+line 527: 2026-12-29T16:38:54.1739601Z BUILD SUCCESSFUL in 37s
+line 529: 2026-12-29T16:38:54.5844006Z ##[group]Run gradle --no-daemon :app:assembleDebug
+line 530: 2026-12-29T16:38:54.5844494Z [36;1mgradle --no-daemon :app:assembleDebug[0m
+line 549: 2026-12-29T16:39:05.6425020Z > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+line 568: 2026-12-29T16:39:06.6397615Z > Task :app:compileDebugJavaWithJavac NO-SOURCE
+line 570: 2026-12-29T16:39:06.8388850Z > Task :app:compileDebugShaders NO-SOURCE
+line 594: 2026-12-29T16:39:22.8383455Z > Task :app:assembleDebug
+line 597: 2026-12-29T16:39:22.8386295Z BUILD SUCCESSFUL in 28s
+line 672: 2026-12-29T16:39:29.8856249Z   disable-linux-hw-accel: auto
+line 689: 2026-12-29T16:39:29.9457778Z You're running a Linux VM where hardware acceleration is not available. Please consider using a macOS VM instead to take advantage of native hardware acceleration support provided by HAXM.
+line 707: 2026-12-29T16:39:29.9471375Z disable Linux hardware acceleration: true
+line 734: 2026-12-29T16:39:39.2450145Z Disabling Linux hardware acceleration.
+line 736: 2026-12-29T16:39:39.2465713Z [command]/usr/bin/sh -c \/usr/local/lib/android/sdk/emulator/emulator -port 5554 -avd test -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -accel off &
+line 752: 2026-12-29T16:39:39.5010353Z ERROR        | Software CPU emulation (-accel off) is not supported. A hardware CPU accelerator is required (or set ANDROID_I_WANT_MY_TCG=yes to force TCG software emulation).
+line 1664: 2026-12-29T16:49:42.0624416Z ##[error]Timeout waiting for emulator to boot.
+line 1669: app/build/outputs/androidTest-results/
+line 1695: 2026-12-29T16:49:42.2636826Z app/build/outputs/androidTest-results/. No artifacts will be uploaded.
+line 1750: 2026-12-29T16:49:49.2502276Z BUILD SUCCESSFUL in 5s

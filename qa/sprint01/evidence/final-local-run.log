@@ -1,0 +1,65 @@
+reconcile COMMAND: python3 tests/reconcile.py
+scope {'DESIGN_DEPENDENT': 15, 'MIXED': 37, 'DESIGN_INDEPENDENT': 115}
+readiness {'READY': 53, 'KNOWN_GAP': 4, 'INFRA_REQUIRED': 14, 'DECISION_REQUIRED': 10, 'BLOCKED_FEATURE': 86}
+execution_status {'NOT_RUN': 15, 'BLOCKED': 150, 'FAIL': 2}
+priority {'P1': 35, 'P0': 132}
+P0 status {'BLOCKED': 128, 'NOT_RUN': 2, 'FAIL': 2}
+reconcile EXIT=0
+snapshot COMMAND: python3 tests/audit_snapshot.py
+STATIC CHECK archive hash/CRC/commit/28 files verified
+STATIC CHECK manifest parses; declared permissions: []
+STATIC CHECK unit source count 0 Compose annotated methods 2 Maestro files 1
+STATIC FINDING NL-QA-043 state local to conditional screen
+STATIC FINDING NL-QA-044 dashboard fixed property count
+STATIC FINDING NL-QA-045/046 ordinary remember list
+STATIC FINDING NL-QA-026/027 digit filtering/truncation
+STATIC FINDING NL-QA-129 fixed occupancy
+STATIC FINDING NL-QA-136 no migration source
+STATIC FINDING NL-QA-157 no unit source
+STATIC FINDING NL-QA-162 unsigned release
+STATIC FINDING NL-QA-167 release lacks test commands
+STATIC FINDING CI report upload can ignore missing reports
+STATIC FINDING Release dispatch input interpolated into shell
+LIMITED SECRET PATTERN SCAN: 28 files; 0 matching paths (manual review): []
+STATIC checks completed; no Android or backend tests executed.
+snapshot EXIT=0
+fixtures COMMAND: python3 tests/check_fixtures.py
+test_dashboard (__main__.FixtureChecks.test_dashboard) ... ok
+test_local_date (__main__.FixtureChecks.test_local_date) ... ok
+test_payments (__main__.FixtureChecks.test_payments) ... ok
+test_rent (__main__.FixtureChecks.test_rent) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
+fixtures EXIT=0
+gate-unit COMMAND: python3 -m unittest discover -s tests -p test_report_gate.py -v
+test_aggregate_failure (test_report_gate.GateTests.test_aggregate_failure) ... ok
+test_count_mismatch (test_report_gate.GateTests.test_count_mismatch) ... ok
+test_disabled_count (test_report_gate.GateTests.test_disabled_count) ... ok
+test_duplicate (test_report_gate.GateTests.test_duplicate) ... ok
+test_error (test_report_gate.GateTests.test_error) ... ok
+test_failure (test_report_gate.GateTests.test_failure) ... ok
+test_malformed (test_report_gate.GateTests.test_malformed) ... ok
+test_missing_class (test_report_gate.GateTests.test_missing_class) ... ok
+test_missing_file (test_report_gate.GateTests.test_missing_file) ... ok
+test_missing_identity (test_report_gate.GateTests.test_missing_identity) ... ok
+test_missing_required (test_report_gate.GateTests.test_missing_required) ... ok
+test_nonempty (test_report_gate.GateTests.test_nonempty) ... ok
+test_notrun_status (test_report_gate.GateTests.test_notrun_status) ... ok
+test_root_aggregate_mismatch (test_report_gate.GateTests.test_root_aggregate_mismatch) ... ok
+test_skipped (test_report_gate.GateTests.test_skipped) ... ok
+test_wrong_root (test_report_gate.GateTests.test_wrong_root) ... ok
+test_zero (test_report_gate.GateTests.test_zero) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.002s
+
+OK
+gate-unit EXIT=0
+REJECT: zero testcases: /tmp/tmp.KrdIzswYE8/empty.xml
+intentional-red EXIT=1 (expected 1)
+REJECT: [Errno 2] No such file or directory: '/tmp/tmp.KrdIzswYE8/no-actual-report.xml'
+missing-report-red EXIT=1 (expected 1)
+LOCAL QA ASSET CHECKS FINISHED. PRODUCT TESTS NOT EXECUTED.

@@ -1,0 +1,18 @@
+test_dashboard (__main__.FixtureChecks.test_dashboard) ... ok
+test_local_date (__main__.FixtureChecks.test_local_date) ... ok
+test_payments (__main__.FixtureChecks.test_payments) ... ok
+test_rent (__main__.FixtureChecks.test_rent) ... 
+  test_rent (__main__.FixtureChecks.test_rent) (id='NL-QA-094', month='2027-02') ... FAIL
+
+======================================================================
+FAIL: test_rent (__main__.FixtureChecks.test_rent) (id='NL-QA-094', month='2027-02')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/tmp.mAmep8vMm4/tests/check_fixtures.py", line 25, in test_rent
+    self.assertEqual(rounded,v['expected_paise'])
+AssertionError: 1000000 != 1000001
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+FAILED (failures=1)

@@ -1,0 +1,16 @@
+STATIC CHECK archive hash/CRC/commit/28 files verified
+STATIC CHECK manifest parses; declared permissions: []
+STATIC CHECK unit source count 0 Compose annotated methods 2 Maestro files 1
+STATIC FINDING NL-QA-043 state local to conditional screen
+STATIC FINDING NL-QA-044 dashboard fixed property count
+STATIC FINDING NL-QA-045/046 ordinary remember list
+STATIC FINDING NL-QA-026/027 digit filtering/truncation
+STATIC FINDING NL-QA-129 fixed occupancy
+STATIC FINDING NL-QA-136 no migration source
+STATIC FINDING NL-QA-157 no unit source
+STATIC FINDING NL-QA-162 unsigned release
+STATIC FINDING NL-QA-167 release lacks test commands
+STATIC FINDING CI report upload can ignore missing reports
+STATIC FINDING Release dispatch input interpolated into shell
+LIMITED SECRET PATTERN SCAN: 28 files; 0 matching paths (manual review): []
+STATIC checks completed; no Android or backend tests executed.
