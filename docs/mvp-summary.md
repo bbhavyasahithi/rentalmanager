@@ -18,6 +18,7 @@ Core workflow: **Property → Rooms → Tenant Registration → Room Assignment 
 10. **M10 — Utility billing integration:** assign a utility reading to the matching tenancy, attach its charge to that month's rent record, and include the charge in payment balance and dashboard totals.
 11. **M11 — Payment receipts:** generate PDF receipts from payment history with rent/utility totals, payment metadata, reversal status, and secure Android sharing.
 12. **M12 — Monthly reporting and export:** export dashboard financial totals, property-wise expenses, and outstanding rent details to a shareable CSV file; correct dashboard outstanding calculations to include utility charges.
+13. **M13 — Rent reminders and notifications:** schedule local Android notifications three days before an unpaid rent due date and one day after it becomes overdue; cancel pending reminders when a bill is fully paid; request notification permission on Android 13 and later.
 
 ## Core integrity rules
 - Landlord-owned records are scoped by landlord_id and protected by RLS.
@@ -38,7 +39,6 @@ Source presence is not test evidence. Android builds, automated test suites, dat
 - End-to-end verification of the M8 monthly income-versus-expense dashboard and M9–M10 utility workflows.
 - End-to-end verification of utility billing and payment balance integration.
 - Runtime verification of PDF receipt creation, CSV report export and sharing; direct WhatsApp integration, Excel workbook export, detailed transaction exports, reminders, and document storage.
-- Rent reminders and notifications.
 - Agreement/document storage and maintenance tracking.
 
 Tenant self-service and online payment gateway remain outside the initial MVP scope.
