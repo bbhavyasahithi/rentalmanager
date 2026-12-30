@@ -13,8 +13,8 @@
 8. Property-level expense tracking is implemented in source with add/edit/delete, categories, date/amount validation and property totals. Migration and pgTAP tests are authored but not executed.
 9. M8 dashboard integration is implemented in source: monthly expenses, net income (collected rent minus recorded expenses), and property-wise expense totals. The forward migration and expanded pgTAP/DTO tests still need execution.
 10. Electricity and water meter setup and dated readings are implemented in source with calculated consumption and charges. Meter-to-tenancy billing and inclusion in monthly rent/payment balances are implemented in source. Utility charge receipts and full end-to-end verification remain outstanding.
-11. Payment/deposit receipts, PDF generation, and WhatsApp sharing are not implemented.
-12. Reports and CSV/Excel export are not implemented.
+11. Payment PDF receipts and Android share-sheet delivery are implemented in source; receipt generation and sharing still need runtime verification. Direct WhatsApp integration is not implemented.
+12. Monthly dashboard CSV export is implemented in source, including financial totals, property-wise expenses, and outstanding rent rows. CSV generation and sharing need runtime verification. Excel export and detailed transaction-level exports are not implemented.
 13. Rent reminders and notifications are not implemented.
 14. Agreement/document storage and maintenance request tracking are not implemented.
 
