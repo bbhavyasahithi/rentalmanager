@@ -15,6 +15,7 @@
 - M10 utility billing ledger and RPC to assign a reading to a matching tenancy, attach the charge to the month's rent snapshot, include utility charges in payment balance limits and dashboard totals, and show billed/unbilled readings in property details.
 - M11 PDF payment receipts generated on demand from payment history, including rent/utility summary, payment metadata and reversal status, shared securely through Android FileProvider.
 - M12 monthly CSV report export from dashboard summary with financial totals, property expense breakdown, and outstanding rent rows; secure share-sheet access.
+- M13 local Android rent reminders scheduled three days before unpaid bills are due and one day after the due date; notifications use a dedicated channel and Android 13+ runtime permission.
 
 ## Not yet verified or not yet available
 - No successful Android build or APK installation has been recorded in this repository status.
@@ -23,7 +24,7 @@
 - Authentication, RLS isolation, rent, payment concurrency, and deposit RPCs still require execution against a real local/hosted Supabase environment.
 - The M6 security-deposit backend and tenancy-screen UI are present; the end-to-end workflow still requires Android and Supabase verification.
 - Security deposits are not yet included in dashboard/reporting.
-- PDF payment receipts and monthly CSV reports are present in source. Rent reminders, document storage, detailed transaction exports, and Excel workbook export remain unimplemented.
+- PDF payment receipts, monthly CSV reports, and local rent reminders are present in source. Document storage, detailed transaction exports, and Excel workbook export remain unimplemented. Reminder alarms need the Rent screen to refresh after reboot or app-data restore; delivery still needs device verification.
 - M8 monthly financial dashboard totals and property-wise expense breakdown are present in source; execution and end-to-end verification remain pending.
 - Signed release APK/AAB and Play Store readiness are not established.
 
