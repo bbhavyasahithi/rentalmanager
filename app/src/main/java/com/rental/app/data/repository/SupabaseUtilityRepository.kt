@@ -12,7 +12,6 @@ import kotlinx.serialization.json.put
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.filter.eq
 
 class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRepository {
     private fun ownerId() = client.auth.currentUserOrNull()?.id
@@ -51,7 +50,7 @@ class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRep
             ratePerUnit = reading.ratePerUnit,
             notes = reading.notes
         )
-        return client.from("utility_readings").insert(payload) { select() }.decodeSingle()
+        return client.from("utility_readings").insert(payload) { select() }.decodeSingle<UtilityReadingDto>()
     }
     override suspend fun getCharges(): List<UtilityChargeDto> {
         ownerId()
