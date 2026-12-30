@@ -28,6 +28,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.rental.app.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.providers.Email
@@ -41,6 +46,10 @@ internal fun AuthGate() {
     var initializing by remember { mutableStateOf(true) }
     var authenticated by remember { mutableStateOf(false) }
     var configurationError by remember { mutableStateOf<String?>(null) }
+    val parentViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
+    val sessionViewModelStoreOwner = remember(parentViewModelStoreOwner) {
+        SessionScopedViewModelStoreOwner(parentViewModelStoreOwner)
+    }
 
     LaunchedEffect(Unit) {
         val result = SupabaseClientProvider.get()
@@ -54,11 +63,17 @@ internal fun AuthGate() {
             when (status) {
                 SessionStatus.LoadingFromStorage -> initializing = true
                 SessionStatus.NetworkError -> {
+                    // Do not retain account-scoped ViewModels when session ownership
+                    // cannot be confirmed. ViewModelStore.clear() cancels their jobs.
+                    sessionViewModelStoreOwner.clear()
                     authenticated = false
                     initializing = false
                     configurationError = "We couldn't check your saved session. Check your internet connection and reopen the app."
                 }
                 SessionStatus.NotAuthenticated -> {
+                    // A new account must never inherit the previous account's
+                    // in-memory screen state or in-flight ViewModel work.
+                    sessionViewModelStoreOwner.clear()
                     authenticated = false
                     initializing = false
                     configurationError = null
@@ -79,7 +94,10 @@ internal fun AuthGate() {
                 Text("Checking your secure session…", modifier = Modifier.padding(top = 16.dp))
             }
         }
-        authenticated && client != null -> RentalManagerApp(
+        authenticated && client != null -> androidx.compose.runtime.CompositionLocalProvider(
+            LocalViewModelStoreOwner provides sessionViewModelStoreOwner
+        ) {
+            RentalManagerApp(
             signOutError = configurationError,
             onSignOut = {
                 // Sign-out is executed by the AuthGate-owned client.
@@ -91,7 +109,8 @@ internal fun AuthGate() {
                         }
                 }
             }
-        )
+            )
+        }
         else -> AuthScreen(
             configurationError = configurationError,
             client = client
@@ -197,5 +216,31 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
                 )
             }
         }
+    }
+}
+
+
+/**
+ * Keeps feature ViewModels isolated to one authenticated session. The delegate
+ * preserves the Activity's SavedStateHandle factory/extras while using a
+ * separate ViewModelStore that can be cleared immediately on sign-out.
+ */
+private class SessionScopedViewModelStoreOwner(
+    private val delegate: ViewModelStoreOwner
+) : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
+    override val viewModelStore = ViewModelStore()
+
+    private val factoryOwner: HasDefaultViewModelProviderFactory
+        get() = delegate as? HasDefaultViewModelProviderFactory
+            ?: error("The parent ViewModelStoreOwner must provide a default ViewModel factory.")
+
+    override val defaultViewModelProviderFactory
+        get() = factoryOwner.defaultViewModelProviderFactory
+
+    override val defaultViewModelCreationExtras: CreationExtras
+        get() = factoryOwner.defaultViewModelCreationExtras
+
+    fun clear() {
+        viewModelStore.clear()
     }
 }
