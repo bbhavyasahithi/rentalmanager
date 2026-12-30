@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -203,7 +206,7 @@ internal fun TenanciesRoute(modifier: Modifier = Modifier) {
             onDismissRequest = { if (!depositState.saving) depositTarget = null },
             title = { Text("Security deposit") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Current balance: ₹" + String.format(java.util.Locale.getDefault(), "%.2f", depositState.balance), fontWeight = FontWeight.SemiBold)
                     if (depositState.loading) CircularProgressIndicator()
                     depositState.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
