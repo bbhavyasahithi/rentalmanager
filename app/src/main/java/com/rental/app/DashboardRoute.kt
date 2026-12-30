@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.rental.app.reports.MonthlyReportCsv
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -45,6 +47,7 @@ internal fun DashboardRoute(
     refreshKey: Int = 0,
     onOpenRentRecord: (recordId: String, tenancyId: String, tenantId: String, month: String, tenantName: String, location: String) -> Unit = { _, _, _, _, _, _ -> }
 ) {
+    val context = LocalContext.current
     val clientResult = remember { SupabaseClientProvider.get() }
     if (clientResult.isFailure) {
         Column(modifier.fillMaxSize().padding(24.dp)) {
@@ -112,6 +115,12 @@ internal fun DashboardRoute(
             }
         }
         if (!state.loading && summary != null) {
+            item {
+                OutlinedButton(
+                    onClick = { MonthlyReportCsv.share(context, state.month.take(7), summary) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Export monthly report (CSV)") }
+            }
             item {
                 Text("Property & occupancy", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
