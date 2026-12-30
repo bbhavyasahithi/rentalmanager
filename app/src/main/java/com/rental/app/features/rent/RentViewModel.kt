@@ -6,6 +6,7 @@ import com.rental.app.data.model.PaymentDto
 import com.rental.app.data.model.PaymentReversalDto
 import com.rental.app.data.model.RentRecordDto
 import com.rental.app.data.repository.RentRepository
+import com.rental.app.time.BusinessClock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 data class RentUiState(
- val month: String = YearMonth.now().toString() + "-01",
+ val month: String = BusinessClock.currentMonth().toString() + "-01",
  val records: List<RentRecordDto> = emptyList(),
  val payments: List<PaymentDto> = emptyList(),
  val reversals: List<PaymentReversalDto> = emptyList(),
@@ -48,23 +49,18 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
     val reversals = repository.getReversals()
     if (requestVersion == loadVersion) {
      _state.update {
-      if (dataVersionAtStart == paymentDataVersion) {
-       it.copy(records = records, payments = payments, reversals = reversals, loading = false)
-      } else {
-       it.copy(records = records, loading = false)
-      }
+      if (dataVersionAtStart == paymentDataVersion) it.copy(records = records, payments = payments, reversals = reversals, loading = false)
+      else it.copy(records = records, loading = false)
      }
     }
    } catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
-    if (requestVersion == loadVersion) {
-     _state.update { it.copy(loading = false, error = failure.message ?: "Unable to load rent records.") }
-    }
+    if (requestVersion == loadVersion) _state.update { it.copy(loading = false, error = failure.message ?: "Unable to load rent records.") }
    }
   }
  }
  fun shiftMonth(offset: Long) {
-  val current = runCatching { YearMonth.parse(_state.value.month.take(7)) }.getOrElse { YearMonth.now() }
+  val current = runCatching { YearMonth.parse(_state.value.month.take(7)) }.getOrElse { BusinessClock.currentMonth() }
   load(current.plusMonths(offset).toString() + "-01")
  }
  fun generate() {
@@ -72,32 +68,19 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
   val month = _state.value.month
   _state.update { it.copy(generating = true, error = null, message = null) }
   viewModelScope.launch {
-   val count = try {
-    repository.generateMonthlyRentRecords(month)
-   } catch (failure: Throwable) {
+   val count = try { repository.generateMonthlyRentRecords(month) }
+   catch (failure: Throwable) {
     if (failure is CancellationException) throw failure
-    _state.update {
-     if (it.month == month) it.copy(generating = false, error = failure.message ?: "Unable to generate rent records. Retry is safe for this month.")
-     else it.copy(generating = false)
-    }
+    _state.update { if (it.month == month) it.copy(generating = false, error = failure.message ?: "Unable to generate rent records. Retry is safe for this month.") else it.copy(generating = false) }
     return@launch
    }
-
-   // The database uses (tenancy_id, billing_month) uniqueness, so repeating
-   // this RPC after an uncertain response cannot create duplicate rent rows.
-   _state.update {
-    if (it.month == month) it.copy(generating = false, message = if (count == 0) "No new records were needed." else "$count rent record(s) generated.")
-    else it.copy(generating = false)
-   }
+   _state.update { if (it.month == month) it.copy(generating = false, message = if (count == 0) "No new records were needed." else "$count rent record(s) generated.") else it.copy(generating = false) }
    try {
     val records = repository.getRentRecords(month)
     _state.update { if (it.month == month) it.copy(records = records) else it }
    } catch (refreshFailure: Throwable) {
     if (refreshFailure is CancellationException) throw refreshFailure
-    _state.update {
-     if (it.month == month) it.copy(error = "Rent generation completed, but records could not be refreshed. Refresh this month; retrying generation is safe.")
-     else it
-    }
+    _state.update { if (it.month == month) it.copy(error = "Rent generation completed, but records could not be refreshed. Refresh this month; retrying generation is safe.") else it }
    }
   }
  }
@@ -109,13 +92,9 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
  fun recordPayment(recordId: String, amountText: String, date: String, method: String, reference: String, idempotencyKey: String) {
   if (paymentMutationInProgress || _state.value.savingPayment || _state.value.reversingPayment) return
   val amount = amountText.trim().toBigDecimalOrNull()
-  if (amount == null || amount <= java.math.BigDecimal.ZERO || amount.scale().coerceAtLeast(0) > 2) {
-   _state.update { it.copy(paymentError = "Enter a positive amount with up to 2 decimal places.") }; return
-  }
+  if (amount == null || amount <= java.math.BigDecimal.ZERO || amount.scale().coerceAtLeast(0) > 2) { _state.update { it.copy(paymentError = "Enter a positive amount with up to 2 decimal places.") }; return }
   val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()
-  if (parsedDate == null || parsedDate.isAfter(LocalDate.now())) {
-   _state.update { it.copy(paymentError = "Enter a valid payment date that is not in the future.") }; return
-  }
+  if (parsedDate == null || parsedDate.isAfter(BusinessClock.today())) { _state.update { it.copy(paymentError = "Enter a valid payment date that is not in the future.") }; return }
   paymentMutationInProgress = true
   paymentDataVersion++
   viewModelScope.launch {
@@ -125,8 +104,7 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
     savedStateHandle.remove<String>(paymentKeyStateName(recordId))
     _state.update { it.copy(savingPayment = false, message = "Payment recorded successfully.") }
     try {
-     val payments = repository.getPayments()
-     val reversals = repository.getReversals()
+     val payments = repository.getPayments(); val reversals = repository.getReversals()
      _state.update { it.copy(payments = payments, reversals = reversals) }
     } catch (refreshFailure: Throwable) {
      if (refreshFailure is CancellationException) throw refreshFailure
@@ -136,9 +114,7 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
     if (failure is CancellationException) throw failure
     _state.update { it.copy(savingPayment = false, paymentError = failure.message ?: "Unable to record payment.") }
    } finally {
-    paymentDataVersion++
-    _state.update { it.copy(savingPayment = false) }
-    paymentMutationInProgress = false
+    paymentDataVersion++; _state.update { it.copy(savingPayment = false) }; paymentMutationInProgress = false
    }
   }
  }
@@ -147,20 +123,14 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
   val key = reversalReasonStateName(paymentId)
   savedStateHandle.get<String>(key)?.let { return it }
   val cleanReason = proposedReason.trim()
-  // Do not persist an invalid blank reason: the user must be able to correct
-  // the form and submit a valid reason without recreating the ViewModel.
   if (cleanReason.isNotBlank()) savedStateHandle[key] = cleanReason
   return cleanReason
  }
  fun reversePayment(paymentId: String, reason: String) {
   if (paymentMutationInProgress || _state.value.savingPayment || _state.value.reversingPayment) return
   val cleanReason = reversalRequestReason(paymentId, reason)
-  if (cleanReason.isBlank()) {
-   _state.update { it.copy(reversalError = "Enter a reason for reversing this payment.") }
-   return
-  }
-  paymentMutationInProgress = true
-  paymentDataVersion++
+  if (cleanReason.isBlank()) { _state.update { it.copy(reversalError = "Enter a reason for reversing this payment.") }; return }
+  paymentMutationInProgress = true; paymentDataVersion++
   viewModelScope.launch {
    _state.update { it.copy(reversingPayment = true, reversalError = null, error = null, message = null) }
    try {
@@ -168,8 +138,7 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
     savedStateHandle.remove<String>(reversalReasonStateName(paymentId))
     _state.update { it.copy(reversingPayment = false, message = "Payment reversed. The original payment remains in the audit history.") }
     try {
-     val payments = repository.getPayments()
-     val reversals = repository.getReversals()
+     val payments = repository.getPayments(); val reversals = repository.getReversals()
      _state.update { it.copy(payments = payments, reversals = reversals) }
     } catch (refreshFailure: Throwable) {
      if (refreshFailure is CancellationException) throw refreshFailure
@@ -179,9 +148,7 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
     if (failure is CancellationException) throw failure
     _state.update { it.copy(reversingPayment = false, reversalError = failure.message ?: "Unable to reverse payment.") }
    } finally {
-    paymentDataVersion++
-    _state.update { it.copy(reversingPayment = false) }
-    paymentMutationInProgress = false
+    paymentDataVersion++; _state.update { it.copy(reversingPayment = false) }; paymentMutationInProgress = false
    }
   }
  }
@@ -189,10 +156,6 @@ class RentViewModel(private val repository: RentRepository, private val savedSta
  fun clearReversalError() { _state.update { it.copy(reversalError = null) } }
  fun isReversed(paymentId: String): Boolean = _state.value.reversals.any { it.paymentId == paymentId }
  fun reversalReason(paymentId: String): String? = _state.value.reversals.firstOrNull { it.paymentId == paymentId }?.reason
- fun summaries(): List<RentRecordSummary> =
-  RentBalanceCalculator.summarize(_state.value.records, _state.value.payments, _state.value.reversals)
-   .filter { it.record.billingMonth.take(7) == _state.value.month.take(7) }
-
- fun paymentsFor(recordId: String): List<PaymentDto> =
-  _state.value.payments.filter { it.rentRecordId == recordId }.sortedByDescending { it.paymentDate }
+ fun summaries(): List<RentRecordSummary> = RentBalanceCalculator.summarize(_state.value.records, _state.value.payments, _state.value.reversals).filter { it.record.billingMonth.take(7) == _state.value.month.take(7) }
+ fun paymentsFor(recordId: String): List<PaymentDto> = _state.value.payments.filter { it.rentRecordId == recordId }.sortedByDescending { it.paymentDate }
 }
