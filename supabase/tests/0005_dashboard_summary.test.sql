@@ -76,7 +76,7 @@ select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)-
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'totalExpenses')::numeric,500::numeric,'property filter scopes expense totals');
 select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'expensesByProperty'),2,'dashboard returns property-wise expense totals');
 select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),2,'fully paid record is excluded while unpaid tenancies remain');
-select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$$,'22023','billing month must be the first day');
+select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$$, '22023', null, 'billing month must be the first day');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'expected')::numeric,0::numeric,'empty billing month has zero expected rent');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'collected')::numeric,0::numeric,'empty billing month has zero collected rent');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'outstanding')::numeric,0::numeric,'empty billing month has zero outstanding rent');
@@ -90,11 +90,11 @@ select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)-
 
 reset role;
 set local role anon;
-select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date)$$,'42501','anonymous users cannot execute dashboard summary');
+select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date)$$, '42501', null, 'anonymous users cannot execute dashboard summary');
 reset role;
 set local role authenticated;
 
-select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date,'86666666-6666-4666-8666-666666666666')$$,'P0002','another landlord property filter is rejected');
+select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date,'86666666-6666-4666-8666-666666666666')$$, 'P0002', null, 'another landlord property filter is rejected');
 
 set local request.jwt.claim.sub = '76666666-6666-4666-8666-666666666666';
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'propertyCount')::integer,1,'landlord B sees only own dashboard scope');
