@@ -11,7 +11,7 @@
 6. Security-deposit database ledger/RPC and tenancy-screen UI are implemented; pgTAP and Android validator tests are authored but not yet confirmed passing.
 7. Deposit balance is not yet shown in tenant/tenancy screens or dashboard.
 8. Property-level expense tracking is implemented in source with add/edit/delete, categories, date/amount validation and property totals. Migration and pgTAP tests are authored but not executed.
-9. Consolidated monthly income-versus-expense reporting and dashboard integration are not implemented.
+9. M8 dashboard integration is implemented in source: monthly expenses, net income (collected rent minus recorded expenses), and property-wise expense totals. The forward migration and expanded pgTAP/DTO tests still need execution.
 10. Electricity meter readings, water charges, and other utility billing are not implemented.
 11. Payment/deposit receipts, PDF generation, and WhatsApp sharing are not implemented.
 12. Reports and CSV/Excel export are not implemented.
