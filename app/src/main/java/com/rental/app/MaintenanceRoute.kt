@@ -143,7 +143,18 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
         }
     }
 
-    Column(modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    androidx.compose.material3.Scaffold(
+        modifier = modifier.fillMaxSize(),
+        floatingActionButton = {
+            if (properties.isNotEmpty() && !loadingProperties) {
+                FloatingActionButton(
+                    onClick = { adding = true },
+                    modifier = Modifier.padding(16.dp)
+                ) { Icon(Icons.Default.Add, contentDescription = "Add maintenance request") }
+            }
+        }
+    ) { contentPadding ->
+    Column(Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 16.dp)) {
         Spacer(Modifier.height(12.dp))
         Text("Maintenance", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Track repairs and property issues.", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -204,10 +215,7 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
             }
         }
     }
-    androidx.compose.material3.FloatingActionButton(
-        onClick = { adding = true },
-        modifier = Modifier.padding(16.dp)
-    ) { Icon(Icons.Default.Add, contentDescription = "Add maintenance request") }
+    }
 
     if (adding) {
         AlertDialog(
