@@ -2,6 +2,7 @@ package com.rental.app.data.repository
 
 import com.rental.app.data.model.UtilityMeterDto
 import com.rental.app.data.model.UtilityReadingDto
+import com.rental.app.data.model.UtilityReadingInsertPayload
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
@@ -35,6 +36,15 @@ class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRep
 
     override suspend fun addReading(reading: UtilityReadingDto): UtilityReadingDto {
         require(reading.landlordId == ownerId())
-        return client.from("utility_readings").insert(reading.copy(id = null, unitsConsumed = null, totalCharge = null)) { select() }.decodeSingle()
+        val payload = UtilityReadingInsertPayload(
+            landlordId = reading.landlordId,
+            meterId = reading.meterId,
+            readingDate = reading.readingDate,
+            previousReading = reading.previousReading,
+            currentReading = reading.currentReading,
+            ratePerUnit = reading.ratePerUnit,
+            notes = reading.notes
+        )
+        return client.from("utility_readings").insert(payload) { select() }.decodeSingle()
     }
 }
