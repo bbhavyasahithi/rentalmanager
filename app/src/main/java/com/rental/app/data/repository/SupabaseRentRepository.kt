@@ -25,8 +25,8 @@ class SupabaseRentRepository(private val client: SupabaseClient) : RentRepositor
         while (true) {
             val page = client.from("rent_records").select {
                 filter { eq("billing_month", month) }
-                order("id", Order.ASCENDING)
-                range(offset, offset + PAGE_SIZE - 1)
+                order(column = "id", order = Order.ASCENDING)
+                range(offset..(offset + PAGE_SIZE - 1))
             }.decodeList<RentRecordDto>()
             result += page
             if (page.size < PAGE_SIZE) return result
