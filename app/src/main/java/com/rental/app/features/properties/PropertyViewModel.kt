@@ -167,9 +167,15 @@ class PropertyViewModel(
     }
 
     fun updateRoom(room: RoomDto) {
+        val cleanNumber = room.roomNumber.trim()
+        if (cleanNumber.isBlank()) {
+            _state.update { it.copy(errorMessage = "Enter a room name or number.") }
+            return
+        }
+        if (_state.value.isSaving) return
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
-            runCatching { repository.updateRoom(room.copy(roomNumber = room.roomNumber.trim(), floor = room.floor?.trim()?.ifBlank { null })) }
+            runCatching { repository.updateRoom(room.copy(roomNumber = cleanNumber, floor = room.floor?.trim()?.ifBlank { null })) }
                 .onSuccess { updated ->
                     _state.update { current ->
                         val existing = current.roomsByProperty[updated.propertyId].orEmpty()
