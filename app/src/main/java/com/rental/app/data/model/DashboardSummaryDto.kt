@@ -12,7 +12,18 @@ data class DashboardSummaryDto(
     val expected: Double = 0.0,
     val collected: Double = 0.0,
     val outstanding: Double = 0.0,
+    @SerialName("totalExpenses") val totalExpenses: Double = 0.0,
+    @SerialName("netIncome") val netIncome: Double = 0.0,
+    @SerialName("expensesByProperty") val expensesByProperty: List<DashboardPropertyExpenseDto> = emptyList(),
     @SerialName("outstandingItems") val outstandingItems: List<DashboardOutstandingItemDto> = emptyList()
+)
+
+@Serializable
+data class DashboardPropertyExpenseDto(
+    @SerialName("propertyId") val propertyId: String,
+    @SerialName("propertyName") val propertyName: String,
+    val total: Double,
+    @SerialName("expenseCount") val expenseCount: Int
 )
 
 @Serializable
