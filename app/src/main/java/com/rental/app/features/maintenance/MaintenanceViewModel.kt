@@ -118,8 +118,10 @@ class MaintenanceViewModel(
             _state.update { it.copy(errorMessage = "Choose a valid maintenance status.") }
             return
         }
-        val scheduled = scheduledDate?.trim()?.ifBlank { null }
-        val completed = completedDate?.trim()?.ifBlank { null }
+        val scheduledInput = scheduledDate?.trim()?.ifBlank { null }
+        val completedInput = completedDate?.trim()?.ifBlank { null }
+        val scheduled = if (status in setOf("scheduled", "in_progress", "completed")) scheduledInput else null
+        val completed = if (status == "completed") completedInput else null
         val notes = resolutionNotes?.trim()?.ifBlank { null }
         if (status == "scheduled" && scheduled == null) {
             _state.update { it.copy(errorMessage = "Choose a scheduled date.") }
