@@ -23,7 +23,7 @@ Core workflow: **Property → Rooms → Tenant Registration → Room Assignment 
 - Deposit balance equals received deposits minus deductions and refunds.
 
 ## Current implementation status
-M1–M5 source code is present, including Android routes, repositories, ViewModels, database migrations, and tests. M6 currently has its database migration, secure RPC, pgTAP test file, and backend documentation; the M6 Android UI is still outstanding.
+M1–M5 source code is present, including Android routes, repositories, ViewModels, database migrations, and tests. M6 currently has its database migration, secure RPC, pgTAP test file, repository, ViewModel, tenancy-screen UI for receiving deposits, deductions and refunds, and input-validation tests.
 
 Source presence is not test evidence. Android builds, automated test suites, database migrations, RLS isolation, and real backend workflows still require execution and verification. No release-ready APK is claimed.
 
