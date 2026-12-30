@@ -175,7 +175,6 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
             }
         }
     }
-    androidx.compose.runtime if (false) { }
     androidx.compose.material3.FloatingActionButton(
         onClick = { adding = true },
         modifier = Modifier.padding(16.dp)
