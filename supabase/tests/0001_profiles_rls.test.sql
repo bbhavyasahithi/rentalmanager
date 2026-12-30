@@ -83,9 +83,8 @@ select results_eq(
 -- Anonymous role has no table privileges or visible rows.
 reset role;
 set local role anon;
-select is(
-    (select count(*)::integer from public.profiles),
-    0,
+select throws_ok(
+    $select count(*) from public.profiles$, '42501', null,
     'anonymous users cannot read profiles'
 );
 select throws_ok(
