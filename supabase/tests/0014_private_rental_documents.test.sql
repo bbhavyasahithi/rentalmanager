@@ -1,0 +1,11 @@
+begin;
+select plan(7);
+select has_table('public','property_documents','property document metadata table exists');
+select has_column('public','property_documents','storage_path','storage path is recorded');
+select has_column('public','property_documents','tenancy_id','documents can be linked to a tenancy');
+select ok((select relrowsecurity from pg_class where oid='public.property_documents'::regclass),'document metadata has RLS enabled');
+select is((select public from storage.buckets where id='rental-documents'),false,'rental document bucket is private');
+select is((select file_size_limit from storage.buckets where id='rental-documents'),10485760::bigint,'document bucket enforces 10 MB maximum');
+select is((select cardinality(allowed_mime_types) from storage.buckets where id='rental-documents'),3,'bucket allows only PDF, JPG and PNG');
+select * from finish();
+rollback;
