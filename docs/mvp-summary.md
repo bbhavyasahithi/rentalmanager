@@ -35,11 +35,9 @@ Source presence is not test evidence. Android builds, automated test suites, dat
 
 ## Remaining product scope
 - End-to-end verification of M6 security deposits and M7 property expenses.
-- End-to-end verification of the M8 monthly income-versus-expense dashboard and M9 utility meter workflows.
+- End-to-end verification of the M8 monthly income-versus-expense dashboard and M9–M10 utility workflows.
 - End-to-end verification of utility billing and payment balance integration.
-- Utility meter readings and additional/utility charge calculation.
 - Runtime verification of PDF receipt creation, CSV report export and sharing; direct WhatsApp integration, Excel workbook export, detailed transaction exports, reminders, and document storage.
-- Reports and exports.
 - Rent reminders and notifications.
 - Agreement/document storage and maintenance tracking.
 
