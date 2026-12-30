@@ -84,7 +84,7 @@ select results_eq(
 reset role;
 set local role anon;
 select throws_ok(
-    $select count(*) from public.profiles$, '42501', null,
+    $$select count(*) from public.profiles$$, '42501', null,
     'anonymous users cannot read profiles'
 );
 select throws_ok(
