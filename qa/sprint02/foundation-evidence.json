@@ -1,0 +1,311 @@
+{
+  "baseline": "d95685740434aeea0af8e4072a25f34756e18d22",
+  "foundation": "be93c3449040b81ccaa6bf609a6d108c2a8736fc",
+  "qa_checkpoint": "5f235e7adf21f55adcf5607f38f317c674bd3a7a",
+  "commits_ahead": 161,
+  "changed_files": [
+    {
+      "path": "app/build.gradle.kts",
+      "sha": "a2f556e72756ee9de1874ea1ff86d819bba35d3e"
+    },
+    {
+      "path": "app/src/androidTest/java/com/rental/app/RentalManagerSmokeTest.kt",
+      "sha": "fc3a84b4b4451555e8d76063d418281acffad58d"
+    },
+    {
+      "path": "app/src/main/AndroidManifest.xml",
+      "sha": "3f2cb4ac528e71fd9beaea8e910d490f39d58f8e"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/AuthGate.kt",
+      "sha": "145300bbc0df8b8a2008085dec0325a6db886829"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/AuthInputValidator.kt",
+      "sha": "ca91114bc1db2e014f92c82eb98029ac4f84fc48"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/DashboardRoute.kt",
+      "sha": "de6cf6ef642515d506924749e102f83de8d836f7"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/MainActivity.kt",
+      "sha": "f7fd53b2009c1e0d109ad057c2230b21c35ff7d1"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/PropertiesRoute.kt",
+      "sha": "51c2c8811e4fa6ad54332db1782d64b23ad529b5"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/RentRoute.kt",
+      "sha": "75cd4224ca5269c5d21ca09245e6dc065dddfb9e"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/TenanciesRoute.kt",
+      "sha": "d6cfc4d7a4bb2f3f3b7375c8d002d408b87fc39e"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/TenantsRoute.kt",
+      "sha": "a32441b21b2d3ccdefd3c659621de58dcd520551"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/model/DashboardSummaryDto.kt",
+      "sha": "b1caf87e37e18b9f893b6e78185e6378037b7e52"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/model/PropertyDto.kt",
+      "sha": "52dc2d6b4c73f03a249fbc4091f6b98598ca60ac"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/model/RentRecordDto.kt",
+      "sha": "66f06d6b38afa720d8af583874b0178a0550237e"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/model/RoomDto.kt",
+      "sha": "a6d365304af05642fb97f0d8300f36a1480bfd0d"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/model/TenancyDto.kt",
+      "sha": "760dc0efa6f09d9f8a97177f0ba6c8106527ca6d"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/model/TenantDto.kt",
+      "sha": "e55177a3532b1251661a7707aee53d7a5e051a90"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/model/UpdatePayloads.kt",
+      "sha": "5b1bcb33fe13ae3b0fe448d61935d5d6ef0c9afe"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/remote/SupabaseClientProvider.kt",
+      "sha": "a8ab0c39190aab2ca8f492a3c1aa73c79608bf5a"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/remote/SupabaseConfig.kt",
+      "sha": "06c2ee35ac21b522ba6b0ae31a3b42a72fd29014"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/remote/SupabaseConnectivityChecker.kt",
+      "sha": "9cd2c23c4c8e332ee022fb03f5fb51bc9647801d"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/DashboardRepository.kt",
+      "sha": "a38aac7d9817afa9ef2285ff5bcb656da9f8f4d4"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/PropertyRepository.kt",
+      "sha": "11f40655855130a4e7a61a814c9a22d9fb1afdd5"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/RentRepository.kt",
+      "sha": "1496d168eb69a32fff9e924256eb191e2d5e7615"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/SupabaseDashboardRepository.kt",
+      "sha": "6697b186b4237235c798166a36d0e0bbd87a792a"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/SupabasePropertyRepository.kt",
+      "sha": "7d8ca7119d21db730a5b1166ef53b47144f64ae9"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/SupabaseRentRepository.kt",
+      "sha": "f6ff77abe24a3390ed78a551506070209b16a382"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/SupabaseTenancyRepository.kt",
+      "sha": "d5a5d439ff93236ddcc35e647b37080587a84896"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/SupabaseTenantRepository.kt",
+      "sha": "400b1b505e5e185f5a73c97e6507a327b11c4f89"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/TenancyRepository.kt",
+      "sha": "9f5fb6ec8828b8a1fc1d3e76b8e363318efbfc8e"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/data/repository/TenantRepository.kt",
+      "sha": "e726552d44f4c39ef134b127c23817d985b2c321"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/dashboard/DashboardMoneyFormatter.kt",
+      "sha": "69142ab8d2c4bd91ad63c3a8d8eb6460c4d61c85"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/dashboard/DashboardRentTargetMatcher.kt",
+      "sha": "a13963314f34f298738a73254c53a069e4715cab"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/dashboard/DashboardViewModel.kt",
+      "sha": "77e0591e1dc33680f6126f4d1107ea79591514db"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/properties/PropertyViewModel.kt",
+      "sha": "9a800dd5610a846ff6717dce08cc279f12bab590"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/rent/RentBalanceCalculator.kt",
+      "sha": "72daca4a6edecc6d3cd0731eae4789d0067f8b6d"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/rent/RentCalculator.kt",
+      "sha": "1525d9220af1fb4ccb0809a60a470ece87486861"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/rent/RentViewModel.kt",
+      "sha": "30f96d80a35a67012f61270797291e64221350ea"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/tenancies/TenancyViewModel.kt",
+      "sha": "17a09c554f0f58b6b90bb90ac4667c25a97a6dea"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/tenants/DashboardTenantTargetMatcher.kt",
+      "sha": "53df54d2ab46f0c902581988186d0d57b56a9087"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/tenants/TenantInputValidator.kt",
+      "sha": "a19fd99ef9c2f1053fcab1df471520512096ee65"
+    },
+    {
+      "path": "app/src/main/java/com/rental/app/features/tenants/TenantViewModel.kt",
+      "sha": "5cc9b1491dc51dd865528728536080ed39fcbd30"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/AuthInputValidatorTest.kt",
+      "sha": "71003b8cd09cf8afba637aec96ad95b6413553be"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/data/model/DashboardSummaryDtoTest.kt",
+      "sha": "c4dfc932e286ed26c0d5d15fa352505662204335"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/data/remote/SupabaseConfigTest.kt",
+      "sha": "d10b21f2f6107031a7bde2a5d5946bc60b8dabff"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/data/remote/SupabaseConnectivityCheckerTest.kt",
+      "sha": "188db845a995652a379e53632582adc7c1e2a689"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/dashboard/DashboardMoneyFormatterTest.kt",
+      "sha": "e474e1b9997efcfe4186b65d066f8e1bb45dcfe4"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/dashboard/DashboardRentTargetMatcherTest.kt",
+      "sha": "dd574e9d772ac8fd1a0fde0f9a09603a614f8128"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/dashboard/DashboardViewModelTest.kt",
+      "sha": "fed9820e40048855c2515aa904ba99384a5eef81"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/properties/PropertyViewModelTest.kt",
+      "sha": "cf87e466982fae867abbab5e0a636af02165db76"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/rent/RentBalanceCalculatorTest.kt",
+      "sha": "9dba7d12c0859d83901c6bd32ced86301b318ce5"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/rent/RentCalculatorTest.kt",
+      "sha": "3b8ffbbdd12acfca0218269885539ccc203dd8f1"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/rent/RentViewModelTest.kt",
+      "sha": "b01c3347817f9cd2125999ce0188a0943868cfeb"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/tenancies/TenancyInputValidatorTest.kt",
+      "sha": "968baac5184f948074cd58a7d1e9fb833d622ffa"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/tenancies/TenancyViewModelTest.kt",
+      "sha": "53b3754c174c3aaa0725ef093a51d1bfbeb5a686"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/tenants/DashboardTenantTargetMatcherTest.kt",
+      "sha": "e63b7c468ec3e5b1e04f2193d1113741cd1cd6ec"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/tenants/TenantInputValidatorTest.kt",
+      "sha": "98b892111292710e6a111a5270f96fcf84affdd0"
+    },
+    {
+      "path": "app/src/test/java/com/rental/app/features/tenants/TenantViewModelTest.kt",
+      "sha": "fc786a045654fb44dd795b5fbd0978b610b7ce34"
+    },
+    {
+      "path": "build.gradle.kts",
+      "sha": "aca1d22c5eccdf53e4920e6fa69b703fbbf7745b"
+    },
+    {
+      "path": "docs/payment-concurrency-test.md",
+      "sha": "498c00d98c2b1b9156c50370e186fdeba5a90a58"
+    },
+    {
+      "path": "docs/supabase-setup.md",
+      "sha": "81f96be9402a686c883700b45e5a44c561e11834"
+    },
+    {
+      "path": "supabase/migrations/0001_profiles_rls.sql",
+      "sha": "e6b2466b45c3fb41beda05545be7fe2c347db0d9"
+    },
+    {
+      "path": "supabase/migrations/0002_properties_rooms.sql",
+      "sha": "d20e431bbd3938fd1ae45d9f38f6755f8cb65570"
+    },
+    {
+      "path": "supabase/migrations/0003_tenants_tenancies.sql",
+      "sha": "ecdd7cdcb2a898b3b0e88de0f4b54dea29647838"
+    },
+    {
+      "path": "supabase/migrations/0004_rent_payments.sql",
+      "sha": "2aaaa23ae63880601e04cfbbd3f96615b739ee7c"
+    },
+    {
+      "path": "supabase/migrations/0005_dashboard_summary.sql",
+      "sha": "3bb26b9e7ce9fb8b09fcd495551827ba79a7e16c"
+    },
+    {
+      "path": "supabase/migrations/0006_payment_concurrency_hardening.sql",
+      "sha": "ac217e075284f54013e15be38613bbefc0e474db"
+    },
+    {
+      "path": "supabase/tests/0001_profiles_rls.test.sql",
+      "sha": "05354db998fdafefdcf055c2d75fbcc453648074"
+    },
+    {
+      "path": "supabase/tests/0002_properties_rooms.test.sql",
+      "sha": "cd008060c99196619c1dcefeab31e4b04e321b8a"
+    },
+    {
+      "path": "supabase/tests/0003_tenants_tenancies.test.sql",
+      "sha": "37563fca94d11db443b084b13c2f6c41730eee5d"
+    },
+    {
+      "path": "supabase/tests/0004_rent_payments.test.sql",
+      "sha": "eab911bc8e1075757f39e3f656d4fdd296f4ba2f"
+    },
+    {
+      "path": "supabase/tests/0005_dashboard_summary.test.sql",
+      "sha": "9a08af6729700729c89870e8bd1980706d8e772f"
+    }
+  ],
+  "fetch_failures": [],
+  "push_runs": [],
+  "pr_runs": [],
+  "source_counts": {
+    "jvm_test_annotations": 93,
+    "android_test_annotations": 2,
+    "pgtap_plan_assertions": [
+      13,
+      13,
+      13,
+      38,
+      36
+    ],
+    "runtime_executed": 0
+  }
+}
