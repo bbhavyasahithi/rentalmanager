@@ -49,8 +49,8 @@ The repository includes a local Supabase configuration in `supabase/config.toml`
 
 ```bash
 supabase start -x studio,imgproxy,edge-runtime,logflare,vector
-supabase db reset --local
-supabase test db --local
+supabase db reset
+supabase test db
 ```
 
 The reset applies every migration to a clean local Supabase database. The pgTAP suite then runs every `*.test.sql` file under `supabase/tests/`, including row-level security, payment, dashboard, document-storage and financial constraint regressions. These commands use local containers only; they do not connect to or modify a hosted Supabase project.
