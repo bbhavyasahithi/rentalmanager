@@ -15,7 +15,7 @@
 10. Electricity and water meter setup and dated readings are implemented in source with calculated consumption and charges. Meter-to-tenancy billing and inclusion in monthly rent/payment balances are implemented in source. Utility charge receipts and full end-to-end verification remain outstanding.
 11. Payment PDF receipts and Android share-sheet delivery are implemented in source; receipt generation and sharing still need runtime verification. Direct WhatsApp integration is not implemented.
 12. Monthly dashboard CSV export is implemented in source, including financial totals, property-wise expenses, and outstanding rent rows. CSV generation and sharing need runtime verification. Excel export and detailed transaction-level exports are not implemented.
-13. Rent reminders and notifications are not implemented.
+13. Rent reminders are implemented as local Android alarms for three days before and one day after the due date. They synchronize when the Rent screen loads or payment balances refresh; reboot rescheduling and device delivery still need implementation/verification.
 14. Agreement/document storage and maintenance request tracking are not implemented.
 
 ## Product and design gaps
