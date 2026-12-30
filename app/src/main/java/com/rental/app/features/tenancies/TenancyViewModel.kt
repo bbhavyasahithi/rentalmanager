@@ -99,6 +99,10 @@ object TenancyInputValidator {
             ?: return "Enter a valid monthly rent."
         if (rent <= java.math.BigDecimal.ZERO) return "Monthly rent must be greater than zero."
         if (rent.scale() > 2) return "Monthly rent can have at most two decimal places."
+        // The database column is numeric(12,2): at most 10 integer digits.
+        if (rent > java.math.BigDecimal("9999999999.99")) {
+            return "Monthly rent cannot exceed 9,999,999,999.99."
+        }
         return null
     }
 }
