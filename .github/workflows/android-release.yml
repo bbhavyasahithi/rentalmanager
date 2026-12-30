@@ -44,20 +44,39 @@ jobs:
       - name: Install Android SDK packages
         run: /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0"
 
+      - name: Validate release version
+        shell: bash
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          VERSION="$REF_NAME"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then VERSION="$INPUT_VERSION"; fi
+          VERSION="${VERSION#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Release version must use semantic version format, for example 0.1.0."
+            exit 1
+          fi
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Run local unit tests
+        run: gradle --no-daemon :app:testDebugUnitTest
+
       - name: Build release APK
         run: gradle --no-daemon :app:assembleRelease
 
       - name: Locate APK
         shell: bash
         run: |
+          set -euo pipefail
           APK_PATH="$(find app/build/outputs/apk/release -type f -name '*.apk' -print -quit)"
           if [ -z "$APK_PATH" ]; then
             echo "::error::No release APK was generated."
             exit 1
           fi
-          VERSION="${GITHUB_REF_NAME#v}"
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then VERSION="${{ inputs.version }}"; fi
-          cp "$APK_PATH" "RentalManager-$VERSION-unsigned.apk"
+          cp "$APK_PATH" "RentalManager-$RELEASE_VERSION-unsigned.apk"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
