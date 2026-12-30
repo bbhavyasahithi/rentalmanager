@@ -1,6 +1,6 @@
 -- M14: private document metadata, tenancy identity and landlord isolation.
 begin;
-select plan(12);
+select plan(15);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('a4111111-1111-4111-8111-111111111111','authenticated','authenticated','m14-a@example.test','',now(),now(),now()),
@@ -33,6 +33,9 @@ select ok((select relrowsecurity from pg_class where oid='public.property_docume
 select is((select public from storage.buckets where id='rental-documents'),false,'rental document bucket is private');
 select is((select file_size_limit from storage.buckets where id='rental-documents'),10485760::bigint,'document bucket enforces 10 MB maximum');
 select is((select cardinality(allowed_mime_types) from storage.buckets where id='rental-documents'),3,'bucket allows only PDF, JPG and PNG');
+select has_policy('storage','objects','rental_documents_select_own','storage reads are restricted by owner folder');
+select has_policy('storage','objects','rental_documents_insert_own','storage uploads are restricted by owner folder');
+select has_policy('storage','objects','rental_documents_delete_own','storage deletes are restricted by owner folder');
 
 set local role authenticated;
 set local request.jwt.claim.sub = 'a4111111-1111-4111-8111-111111111111';
