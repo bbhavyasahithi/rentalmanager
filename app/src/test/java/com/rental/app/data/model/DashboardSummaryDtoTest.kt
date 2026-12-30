@@ -95,6 +95,37 @@ class DashboardSummaryDtoTest {
     }
 
     @Test
+    fun decodesMonthlyExpenseTotalsAndPropertyBreakdown() {
+        val payload = """
+            {
+              "propertyCount": 2,
+              "roomCount": 4,
+              "occupiedRooms": 3,
+              "vacantRooms": 1,
+              "expected": 30000.0,
+              "collected": 25000.0,
+              "outstanding": 5000.0,
+              "totalExpenses": 4500.50,
+              "netIncome": 20500.50,
+              "expensesByProperty": [
+                {"propertyId":"p-1","propertyName":"Green Homes","total":3000.50,"expenseCount":2},
+                {"propertyId":"p-2","propertyName":"Lake View","total":1500.0,"expenseCount":1}
+              ],
+              "outstandingItems": []
+            }
+        """.trimIndent()
+
+        val summary = Json.decodeFromString<DashboardSummaryDto>(payload)
+
+        assertEquals(4500.50, summary.totalExpenses, 0.001)
+        assertEquals(20500.50, summary.netIncome, 0.001)
+        assertEquals(2, summary.expensesByProperty.size)
+        assertEquals("Green Homes", summary.expensesByProperty[0].propertyName)
+        assertEquals(3000.50, summary.expensesByProperty[0].total, 0.001)
+        assertEquals(2, summary.expensesByProperty[0].expenseCount)
+    }
+
+    @Test
     fun missingOutstandingItemsDefaultsToEmptyList() {
         val summary = Json.decodeFromString<DashboardSummaryDto>(
             """{"propertyCount":0,"roomCount":0,"occupiedRooms":0,"vacantRooms":0,"expected":0.0,"collected":0.0,"outstanding":0.0}"""
