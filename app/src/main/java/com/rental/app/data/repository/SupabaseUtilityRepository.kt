@@ -12,7 +12,6 @@ import kotlinx.serialization.json.put
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.filter.eq
 
 class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRepository {
     private fun ownerId() = client.auth.currentUserOrNull()?.id
@@ -25,7 +24,7 @@ class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRep
 
     override suspend fun getReadings(meterId: String): List<UtilityReadingDto> {
         ownerId()
-        return client.from("utility_readings").select { filter { eq("meter_id", meterId) } }.decodeList()
+        return client.from("utility_readings").select { filter { eq("meter_id", meterId) } }.decodeList<UtilityReadingDto>()
             .sortedByDescending { it.readingDate }
     }
 
