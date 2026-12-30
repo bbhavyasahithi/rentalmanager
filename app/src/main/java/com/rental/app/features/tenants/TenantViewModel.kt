@@ -12,6 +12,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+internal data class TenantCreateRequestKey(
+    val fullName: String,
+    val phone: String,
+    val email: String?,
+    val alternateContact: String?,
+    val notes: String?
+)
+
 data class TenantUiState(
     val tenants: List<TenantDto> = emptyList(),
     val isLoading: Boolean = false,
@@ -25,7 +33,7 @@ data class TenantUiState(
 class TenantViewModel(
     private val repository: TenantRepository
 ) : ViewModel() {
-    private val pendingRequests = mutableMapOf<String, String>()
+    private val pendingRequests = mutableMapOf<TenantCreateRequestKey, String>()
     private val _state = MutableStateFlow(TenantUiState())
     val state: StateFlow<TenantUiState> = _state.asStateFlow()
 
@@ -50,7 +58,7 @@ class TenantViewModel(
         }
         if (_state.value.isSaving) return
         val values = validation.values
-        val key = listOf(values.fullName, values.phone, values.email, values.alternateContact, values.notes).joinToString("|")
+        val key = TenantCreateRequestKey(values.fullName, values.phone, values.email.ifBlank { null }, values.alternateContact.ifBlank { null }, values.notes.ifBlank { null })
         val requestId = pendingRequests.getOrPut(key) { UUID.randomUUID().toString() }
 
         viewModelScope.launch {

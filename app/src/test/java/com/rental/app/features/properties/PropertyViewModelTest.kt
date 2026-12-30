@@ -123,6 +123,20 @@ class PropertyViewModelTest {
         assertFalse(viewModel.state.value.isLoading)
     }
 
+    @Test
+    fun typedPropertyRequestKey_doesNotCollideWhenFieldsContainDelimiter() {
+        val first = PropertyCreateRequestKey("A|B", "C", "D", "E", "500001", null)
+        val second = PropertyCreateRequestKey("A", "B|C", "D", "E", "500001", null)
+        assertFalse(first == second)
+    }
+
+    @Test
+    fun typedRoomRequestKey_keepsNullableFloorDistinctFromLiteralText() {
+        val withoutFloor = RoomCreateRequestKey("p1", "101", null)
+        val literalFloor = RoomCreateRequestKey("p1", "101", "null")
+        assertFalse(withoutFloor == literalFloor)
+    }
+
     private fun property(id: String) = PropertyDto(
         id = id, landlordId = "landlord-1", name = "Home",
         fullAddress = "12 Main Road", city = "Hyderabad",

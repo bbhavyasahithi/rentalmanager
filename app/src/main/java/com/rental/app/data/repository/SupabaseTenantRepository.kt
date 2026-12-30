@@ -54,7 +54,17 @@ class SupabaseTenantRepository(
                     filter { eq("id", requestId) }
                 }.decodeList<TenantDto>().singleOrNull()
             }.getOrNull()
-            existing ?: throw failure
+            if (existing != null) {
+                require(
+                    existing.landlordId == tenant.landlordId &&
+                        existing.fullName == tenant.fullName &&
+                        existing.phone == tenant.phone &&
+                        existing.email == tenant.email &&
+                        existing.alternateContact == tenant.alternateContact &&
+                        existing.notes == tenant.notes
+                ) { "Create request ID was already used for a different tenant payload." }
+                existing
+            } else throw failure
         }
     }
 

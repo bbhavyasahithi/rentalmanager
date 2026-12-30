@@ -84,6 +84,13 @@ class TenancyViewModelTest {
         assertEquals("2026-12-20", repository.tenancies.single().endDate)
     }
 
+    @Test
+    fun typedTenancyRequestKey_doesNotCollideWhenFieldsContainDelimiter() {
+        val first = TenancyCreateRequestKey("t|1", "p1", "r1", "2026-01-01", null, java.math.BigDecimal("100.00"))
+        val second = TenancyCreateRequestKey("t", "1|p1", "r1", "2026-01-01", null, java.math.BigDecimal("100.00"))
+        assertFalse(first == second)
+    }
+
     private fun property(id: String, name: String) = PropertyDto(
         id = id, landlordId = "landlord-1", name = name, fullAddress = "12 Example Road",
         city = "Hyderabad", state = "Telangana", pinCode = "500008"
