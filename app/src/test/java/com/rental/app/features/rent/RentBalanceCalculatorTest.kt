@@ -9,7 +9,7 @@ import org.junit.Test
 
 class RentBalanceCalculatorTest {
     private fun record(due: Double = 1000.0, dueDate: String = "2026-04-05") =
-        RentRecordDto("rent-1", "tenancy-1", "2026-04-01", "2026-04-01", "2026-04-30", due, dueDate)
+        RentRecordDto("rent-1", "tenancy-1", "2026-04-01", "2026-04-01", "2026-04-30", due, 0.0, dueDate)
 
     private fun payment(id: String, amount: Double) =
         PaymentDto(id, "rent-1", amount, "2026-04-03", "UPI", null)
