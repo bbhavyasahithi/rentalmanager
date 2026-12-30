@@ -15,6 +15,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  database-tests:
+    name: Supabase migrations and pgTAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start local Supabase stack
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector
+
+      - name: Apply all migrations to a clean local database
+        run: supabase db reset --local
+
+      - name: Run pgTAP database regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          supabase test db --local 2>&1 | tee supabase-pgtap.log
+
+      - name: Upload pgTAP output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rentalmanager-pgtap-results
+          path: supabase-pgtap.log
+          if-no-files-found: ignore
+          retention-days: 14
+
   checks:
     name: Repository, unit, UI and journey tests
     runs-on: ubuntu-latest
