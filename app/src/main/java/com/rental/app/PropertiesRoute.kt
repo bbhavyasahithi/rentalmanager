@@ -337,18 +337,11 @@ private fun PropertyExpenseDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 var categoryMenuExpanded by remember { mutableStateOf(false) }
-                androidx.compose.material3.ExposedDropdownMenuBox(
-                    expanded = categoryMenuExpanded,
-                    onExpandedChange = { categoryMenuExpanded = !categoryMenuExpanded }
-                ) {
-                    OutlinedTextField(
-                        value = category.replaceFirstChar { it.uppercase() },
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Category") },
-                        modifier = Modifier.menuAnchor().fillMaxWidth()
-                    )
-                    androidx.compose.material3.ExposedDropdownMenu(
+                androidx.compose.foundation.layout.Box {
+                    TextButton(onClick = { categoryMenuExpanded = true }) {
+                        Text("Category: " + category.replaceFirstChar { it.uppercase() })
+                    }
+                    androidx.compose.material3.DropdownMenu(
                         expanded = categoryMenuExpanded,
                         onDismissRequest = { categoryMenuExpanded = false }
                     ) {
