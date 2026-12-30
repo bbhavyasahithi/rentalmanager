@@ -29,6 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.rental.app.receipts.PaymentReceiptDetails
+import com.rental.app.receipts.PaymentReceiptPdf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -56,6 +59,7 @@ internal fun RentRoute(
  onOpenTenant: (String) -> Unit = {},
  onTargetHandled: () -> Unit = {}
 ) {
+ val context = LocalContext.current
  val clientResult = remember { SupabaseClientProvider.get() }
  if (clientResult.isFailure) {
   Column(modifier.fillMaxSize().padding(24.dp)) {
@@ -177,6 +181,22 @@ internal fun RentRoute(
        } else {
         OutlinedButton(onClick = { vm.clearReversalError(); reverseFor = payment.id; reversalReason = "" }, enabled = !state.reversingPayment) { Text("Reverse payment") }
        }
+       OutlinedButton(onClick = {
+        PaymentReceiptPdf.share(context, PaymentReceiptDetails(
+         receiptNumber = payment.id.take(8).uppercase(Locale.US),
+         paymentId = payment.id,
+         rentRecordId = summary.record.id,
+         billingMonth = summary.record.billingMonth.take(7),
+         rentAmount = summary.record.rentDue,
+         utilityAmount = summary.record.utilityDue,
+         paymentAmount = payment.amount,
+         paymentDate = payment.paymentDate,
+         paymentMethod = payment.method ?: "Unspecified",
+         reference = payment.reference,
+         reversed = vm.isReversed(payment.id),
+         reversalReason = vm.reversalReason(payment.id)
+        ))
+       }) { Text("Share PDF receipt") }
       }
      }
     }
