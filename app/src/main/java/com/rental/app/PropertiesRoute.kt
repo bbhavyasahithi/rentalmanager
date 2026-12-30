@@ -207,7 +207,7 @@ internal fun PropertiesRoute(
                 expenseState.error?.let { error ->
                     item {
                         Text(error, color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { client.auth.currentUserOrNull()?.id?.let { expenseVm.load(property.id, it) } }) { Text("Retry") }
+                        TextButton(onClick = { client.auth.currentUserOrNull()?.id?.let { owner -> property.id?.let { id -> expenseVm.load(id, owner) } } }) { Text("Retry") }
                     }
                 }
                 expenseState.message?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
@@ -247,14 +247,14 @@ internal fun PropertiesRoute(
                 utilityState.error?.let { error ->
                     item {
                         Text(error, color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { client.auth.currentUserOrNull()?.id?.let { utilityVm.load(property.id, it) } }) { Text("Retry") }
+                        TextButton(onClick = { client.auth.currentUserOrNull()?.id?.let { owner -> property.id?.let { id -> utilityVm.load(id, owner) } } }) { Text("Retry") }
                     }
                 }
                 utilityState.message?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
                 state.errorMessage?.let {
                     item {
                         Text(it, color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { vm.loadRooms(property.id) }) { Text("Try again") }
+                        TextButton(onClick = { property.id?.let { id -> vm.loadRooms(id) } }) { Text("Try again") }
                     }
                 }
                 state.successMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
