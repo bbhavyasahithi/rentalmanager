@@ -1,39 +1,38 @@
-# Rental Management Android App — MVP Summary
+# RentalManager — MVP Summary
 
 ## Overview
-RentalManager is a landlord-facing Android application for managing properties, rooms, tenants, tenancies, monthly rent, payments, and outstanding balances.
+RentalManager is a landlord-facing Android application for managing properties, rooms, tenants, tenancies, rent, payments, deposits, and outstanding balances.
 
-Core workflow: **Property → Rooms → Tenant Registration → Room Assignment → Monthly Rent → Payments → Outstanding Balance → Dashboard**.
+Core workflow: **Property → Rooms → Tenant Registration → Room Assignment → Monthly Rent → Payments → Deposits → Dashboard**.
 
-## MVP milestones
-
-1. **Foundation & secure access:** Kotlin/Jetpack Compose setup, navigation shell, Supabase connectivity, email/password authentication, session restoration, logout, landlord identity, and Row Level Security (RLS).
-2. **Property setup:** Multiple properties, rooms, room details, and availability derived from active tenancy.
-3. **Tenant & occupancy:** Tenant records, room assignment, tenancy start/end dates, agreed rent, move-out, and preserved history.
-4. **Rent & payments:** Monthly rent records, partial payments, payment history, and outstanding balance calculations.
-5. **Dashboard:** Properties, rooms, occupancy, expected/collected/outstanding rent, month and property filters, and tenants with unpaid or partially paid rent.
-
-## Data model
-- Landlord owns properties and associated business records.
-- Property contains rooms.
-- Tenant is separate from Tenancy.
-- Tenancy connects a tenant to a room for a period and stores agreed rent.
-- Rent Record belongs to a tenancy and billing period.
-- Payment belongs to a rent record.
+## Core milestones
+1. **M1 — Foundation and secure access:** Android app shell, Supabase client configuration, authentication gate, connectivity handling, landlord profile schema, and RLS migration.
+2. **M2 — Property setup:** property and room management with repositories, ViewModels, and Compose UI.
+3. **M3 — Tenant and occupancy:** tenant records, room assignment, tenancy dates, agreed rent, overlap prevention, and tenancy history.
+4. **M4 — Rent and payments:** monthly rent snapshots, proration, partial payments, payment history, audited reversals, and balance calculations.
+5. **M5 — Dashboard:** expected, collected, outstanding and occupancy summaries, billing-month/property filters, and drill-down navigation.
+6. **M6 — Security deposits:** append-only per-tenancy ledger for received deposits, deductions, and refunds, with reason validation, idempotency, landlord RLS, and balance protection.
 
 ## Core integrity rules
-- Enforce landlord ownership and RLS for all landlord-owned records.
-- A room cannot have overlapping active tenancies.
-- Preserve tenancy history after move-out.
-- Prevent duplicate rent records for the same tenancy and billing period.
-- Keep payments as separate records to preserve partial-payment history.
-- Calculate outstanding balance from rent due minus valid payments.
-
-## Planned stack
-Kotlin, Jetpack Compose, Material 3, Supabase Auth, PostgreSQL, and Row Level Security.
-
-## Explicitly postponed
-Advanced analytics, tenant self-service, notifications, document storage, online payment gateways, multi-currency, and nonessential automation are outside the initial MVP.
+- Landlord-owned records are scoped by landlord_id and protected by RLS.
+- A room cannot have overlapping tenancy periods.
+- Tenancy history is preserved after move-out.
+- Rent records are unique per tenancy and billing month.
+- Payments and deposit transactions are append-only; corrections are represented by explicit reversal or deduction/refund transactions.
+- Outstanding rent excludes reversed payments.
+- Deposit balance equals received deposits minus deductions and refunds.
 
 ## Current implementation status
-This document describes the planned MVP. It is not evidence of a completed Android application, deployed backend, or tested APK.
+M1–M5 source code is present, including Android routes, repositories, ViewModels, database migrations, and tests. M6 currently has its database migration, secure RPC, pgTAP test file, and backend documentation; the M6 Android UI is still outstanding.
+
+Source presence is not test evidence. Android builds, automated test suites, database migrations, RLS isolation, and real backend workflows still require execution and verification. No release-ready APK is claimed.
+
+## Remaining product scope
+- M6 Android deposit UI and end-to-end verification.
+- Property expenses and additional/utility charges.
+- Receipts and sharing.
+- Reports and exports.
+- Rent reminders and notifications.
+- Agreement/document storage and maintenance tracking.
+
+Tenant self-service and online payment gateway remain outside the initial MVP scope.
