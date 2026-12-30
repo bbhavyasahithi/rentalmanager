@@ -71,6 +71,10 @@ internal fun PropertiesRoute(
     viewModelOverride: PropertyViewModel? = null
 ) {
     val clientResult = remember { SupabaseClientProvider.get() }
+    if (viewModelOverride != null) {
+        PropertiesRouteWithOverride(modifier, viewModelOverride)
+        return
+    }
     val vm: PropertyViewModel? = viewModelOverride ?: if (clientResult.isSuccess) {
         val client = clientResult.getOrThrow()
         viewModel(factory = remember(client) {
@@ -719,3 +723,142 @@ private fun PropertyDocumentsSection(client: io.github.jan.supabase.SupabaseClie
         )
     }
 }
+
+
+private fun PropertiesRouteWithOverride(
+    modifier: Modifier,
+    vm: PropertyViewModel
+) {
+    val state by vm.state.collectAsState()
+    var selectedProperty by remember { mutableStateOf<PropertyDto?>(null) }
+    var addingProperty by rememberSaveable { mutableStateOf(false) }
+    var editingProperty by remember { mutableStateOf<PropertyDto?>(null) }
+    var addingRoom by rememberSaveable { mutableStateOf(false) }
+    var editingRoom by remember { mutableStateOf<RoomDto?>(null) }
+
+    LaunchedEffect(Unit) { vm.loadProperties() }
+    LaunchedEffect(selectedProperty?.id) {
+        selectedProperty?.id?.let(vm::loadRooms)
+    }
+    LaunchedEffect(state.saveSuccessCount) {
+        if (state.saveSuccessCount > 0) {
+            addingProperty = false
+            editingProperty = null
+            addingRoom = false
+            editingRoom = null
+        }
+    }
+
+    if (selectedProperty == null) {
+        Scaffold(
+            modifier = modifier,
+            floatingActionButton = {
+                FloatingActionButton(onClick = { addingProperty = true }) {
+                    Icon(Icons.Default.Add, contentDescription = "Add property")
+                }
+            }
+        ) { padding ->
+            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Text("Your properties", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("${state.properties.size} properties", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (state.isLoading && state.properties.isEmpty()) item { CircularProgressIndicator() }
+                items(state.properties, key = { it.id ?: it.name }) { property ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth().clickable { selectedProperty = property },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Default.Apartment, contentDescription = null)
+                            Column(Modifier.weight(1f)) {
+                                Text(property.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(property.fullAddress, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${property.city}, ${property.state} ${property.pinCode}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            IconButton(onClick = { editingProperty = property }) { Icon(Icons.Default.Edit, contentDescription = "Edit property") }
+                        }
+                    }
+                }
+                state.errorMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+            }
+        }
+    } else {
+        val property = state.properties.firstOrNull { it.id == selectedProperty?.id } ?: selectedProperty!!
+        val rooms = state.roomsByProperty[property.id].orEmpty()
+        Scaffold(
+            modifier = modifier,
+            floatingActionButton = {
+                FloatingActionButton(onClick = { addingRoom = true }) {
+                    Icon(Icons.Default.Add, contentDescription = "Add room")
+                }
+            }
+        ) { padding ->
+            LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    TextButton(onClick = { selectedProperty = null }) {
+                        Icon(Icons.Default.ArrowBack, contentDescription = null)
+                        Text(" All properties")
+                    }
+                    Text(property.name, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(property.fullAddress, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${property.city}, ${property.state} ${property.pinCode}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row {
+                        Text("Rooms (${rooms.size})", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { editingProperty = property }) { Icon(Icons.Default.Edit, null); Text(" Edit") }
+                    }
+                }
+                if (state.isLoading && rooms.isEmpty()) item { CircularProgressIndicator() }
+                if (rooms.isEmpty() && !state.isLoading) item { Text("No rooms yet. Add your first room.") }
+                items(rooms, key = { it.id ?: it.roomNumber }) { room ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column(Modifier.weight(1f)) {
+                                Text(room.roomNumber, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                Text(room.floor?.takeIf { it.isNotBlank() }?.let { "Floor: $it" } ?: "Floor not specified")
+                            }
+                            IconButton(onClick = { editingRoom = room }) { Icon(Icons.Default.Edit, contentDescription = "Edit room") }
+                        }
+                    }
+                }
+                state.errorMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.error) } }
+            }
+        }
+    }
+
+    if (addingProperty) PropertyFormDialog(
+        title = "Add property",
+        saving = state.isSaving,
+        onDismiss = { addingProperty = false },
+        onSave = { name, address, city, region, pin, description ->
+            vm.addProperty(name, address, city, region, pin, description)
+        }
+    )
+    editingProperty?.let { property ->
+        PropertyFormDialog(
+            title = "Edit property",
+            initial = property,
+            saving = state.isSaving,
+            onDismiss = { editingProperty = null },
+            onSave = { name, address, city, region, pin, description ->
+                vm.updateProperty(property.copy(name = name, fullAddress = address, city = city, state = region, pinCode = pin, description = description))
+            }
+        )
+    }
+    if (addingRoom) RoomFormDialog(
+        title = "Add room",
+        saving = state.isSaving,
+        onDismiss = { addingRoom = false },
+        onSave = { number, floor -> propertyIdOrNull(selectedProperty)?.let { vm.addRoom(it, number, floor) } }
+    )
+    editingRoom?.let { room ->
+        RoomFormDialog(
+            title = "Edit room",
+            initial = room,
+            saving = state.isSaving,
+            onDismiss = { editingRoom = null },
+            onSave = { number, floor -> vm.updateRoom(room.copy(roomNumber = number, floor = floor)) }
+        )
+    }
+}
+
