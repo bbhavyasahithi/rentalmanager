@@ -115,6 +115,28 @@ class PropertyViewModelTest {
     }
 
     @Test
+    fun updateRoom_rejectsBlankNumberWithoutCallingRepository() {
+        viewModel.updateRoom(room("p1", "r1", "   "))
+        assertEquals(0, repository.updateRoomCalls)
+        assertEquals("Enter a room name or number.", viewModel.state.value.errorMessage)
+    }
+
+    @Test
+    fun updateRoom_persistsTrimmedValuesAndUpdatesState() {
+        repository.rooms += room("p1", "r1", "Old")
+        viewModel.loadRooms("p1")
+        dispatcher.scheduler.runCurrent()
+
+        viewModel.updateRoom(repository.rooms.single().copy(roomNumber = "  B-202  ", floor = "  Second  "))
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(1, repository.updateRoomCalls)
+        assertEquals("B-202", repository.rooms.single().roomNumber)
+        assertEquals("Second", repository.rooms.single().floor)
+        assertEquals("B-202", viewModel.state.value.roomsByProperty["p1"]?.single()?.roomNumber)
+    }
+
+    @Test
     fun repositoryFailure_exposesFriendlyMessageAndStopsLoading() {
         repository.failReads = true
         viewModel.loadProperties()
@@ -137,6 +159,10 @@ class PropertyViewModelTest {
         assertFalse(withoutFloor == literalFloor)
     }
 
+    private fun room(propertyId: String, id: String, number: String) = RoomDto(
+        id = id, propertyId = propertyId, landlordId = "landlord-1", roomNumber = number
+    )
+
     private fun property(id: String) = PropertyDto(
         id = id, landlordId = "landlord-1", name = "Home",
         fullAddress = "12 Main Road", city = "Hyderabad",
@@ -146,7 +172,9 @@ class PropertyViewModelTest {
 
 private class FakePropertyRepository : PropertyRepository {
     val properties = mutableListOf<PropertyDto>()
+    val rooms = mutableListOf<RoomDto>()
     var addPropertyCalls = 0
+    var updateRoomCalls = 0
     var failReads = false
     var failRoomInsert = false
     var failPropertyAfterPersistOnce = false
@@ -178,12 +206,16 @@ private class FakePropertyRepository : PropertyRepository {
         return property
     }
 
-    override suspend fun getRooms(propertyId: String): List<RoomDto> = emptyList()
+    override suspend fun getRooms(propertyId: String): List<RoomDto> = rooms.filter { it.propertyId == propertyId }
 
     override suspend fun addRoom(requestId: String, propertyId: String, roomNumber: String, floor: String?): RoomDto {
         if (failRoomInsert) error("duplicate key value violates unique constraint 23505")
         return RoomDto(id = requestId, propertyId = propertyId, landlordId = "landlord-1", roomNumber = roomNumber, floor = floor)
     }
 
-    override suspend fun updateRoom(room: RoomDto): RoomDto = room
+    override suspend fun updateRoom(room: RoomDto): RoomDto {
+        updateRoomCalls++
+        rooms.replaceAll { if (it.id == room.id) room else it }
+        return room
+    }
 }
