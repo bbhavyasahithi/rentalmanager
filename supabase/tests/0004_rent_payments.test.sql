@@ -1,6 +1,6 @@
 -- M4 rent snapshots, payment limits, idempotency and immutable reversals.
 begin;
-select plan(38);
+select plan(40);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('73333333-3333-4333-8333-333333333333','authenticated','authenticated','m4-a@example.test','',now(),now(),now()),
@@ -21,10 +21,20 @@ insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start
 insert into public.rent_records (id,landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values
 ('c3333333-3333-4333-8333-333333333333','73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-12-01','2026-12-01','2026-12-31',12000,'2026-12-05');
 
+-- Valid same-landlord targets used to prove historical identity cannot be reassigned.
+insert into public.properties (id,landlord_id,name,full_address,city,state,pin_code) values
+('85555555-5555-4555-8555-555555555555','73333333-3333-4333-8333-333333333333','M4 A2','5 Example Road','Hyderabad','Telangana','500005');
+insert into public.rooms (id,property_id,landlord_id,room_number) values
+('95555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','73333333-3333-4333-8333-333333333333','302');
+insert into public.tenants (id,landlord_id,full_name,phone) values
+('a5555555-5555-4555-8555-555555555555','73333333-3333-4333-8333-333333333333','M4 Tenant A2','9876543215');
+
 set local role authenticated;
 set local request.jwt.claim.sub = '73333333-3333-4333-8333-333333333333';
 select is((select count(*)::integer from public.rent_records),1,'landlord sees own rent record');
-select throws_ok($$update public.rent_records set rent_due=1 where id='c3333333-3333-4333-8333-333333333333'$$,'42501','generated rent snapshot cannot be edited');
+select throws_ok($update public.rent_records set rent_due=1 where id='c3333333-3333-4333-8333-333333333333'$,'42501','generated rent snapshot cannot be edited');
+select throws_ok($update public.tenancies set tenant_id='a5555555-5555-4555-8555-555555555555' where id='b3333333-3333-4333-8333-333333333333'$,'23514','billed tenancy cannot be reassigned to another same-owner tenant');
+select throws_ok($update public.tenancies set property_id='85555555-5555-4555-8555-555555555555', room_id='95555555-5555-4555-8555-555555555555' where id='b3333333-3333-4333-8333-333333333333'$,'23514','billed tenancy cannot be moved to another same-owner property or room');
 select throws_ok($$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-12-01','2026-12-01','2026-12-31',12000,'2026-12-05')$$,'42501','landlord cannot insert or alter generated rent snapshots directly');
 select is((public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)).amount,5000::numeric,'partial payment is recorded');
 select is((public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)).id,(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'retry returns original payment');
