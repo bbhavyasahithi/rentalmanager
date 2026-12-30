@@ -564,3 +564,17 @@ This section supersedes the stale SAH-7 / SAH-9 / SAH-12 gap statements above wh
 - SAH-9 GWT-18 / SAH-10: the connectivity checker is still not wired into the app's startup or user-facing UI. This remains the next functional integration item.
 
 Do not mark these tickets Done based only on source changes. Require green CI, emulator/device evidence, and live development-project verification where applicable.
+
+
+## 2026-12-30 follow-up — SAH-10 connectivity implementation
+
+Branch: `work/m1-sah7-sah9-hardening`
+
+Source changes now include:
+- The startup auth gate launches a Supabase health check after client configuration and shows a user-facing failure state on the sign-in screen.
+- A failed connectivity check can be retried with `Check connection again`.
+- HTTP 401/403 responses are distinguished as invalid public-key configuration rather than generic service outages.
+- The checker remains off the main thread, uses bounded connect/read timeouts, and does not expose response bodies or credentials.
+- Unit tests now cover missing config, 2xx success, 401/403, 503, timeout, network failure, and confirmation that the publishable key is sent as the `apikey` header.
+
+Verification status: CI has been triggered for the PR branch but is pending. These cases must not be marked passed until the workflow completes successfully. Live development-project connectivity is still unverified.
