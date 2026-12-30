@@ -36,14 +36,21 @@ object RentReminderScheduler {
     fun restoreAfterReboot(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val cleanup = prefs.edit()
         val bills = prefs.all.keys
             .filter { it.startsWith(BILL_PREFIX) && it.endsWith(".date") }
             .mapNotNull { key ->
                 val id = key.removePrefix(BILL_PREFIX).removeSuffix(".date")
                 val date = prefs.getString(key, null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-                val amount = prefs.getString(amountKey(id), null)?.toDoubleOrNull() ?: 0.0
-                if (date != null && amount > 0.009) ReminderBill(id, date, amount) else null
+                val amount = prefs.getString(amountKey(id), null)?.toDoubleOrNull()
+                if (date != null && amount != null && amount.isFinite() && amount > 0.009) {
+                    ReminderBill(id, date, amount)
+                } else {
+                    cleanup.remove(key).remove(amountKey(id))
+                    null
+                }
             }
+        cleanup.apply()
         bills.forEach { scheduleBill(context, manager, it) }
     }
 
