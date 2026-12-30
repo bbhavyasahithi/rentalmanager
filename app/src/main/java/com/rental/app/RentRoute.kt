@@ -29,6 +29,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import android.Manifest
+import android.os.Build
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import com.rental.app.reminders.ReminderBill
+import com.rental.app.reminders.RentReminderScheduler
 import androidx.compose.ui.platform.LocalContext
 import com.rental.app.receipts.PaymentReceiptDetails
 import com.rental.app.receipts.PaymentReceiptPdf
@@ -76,6 +84,12 @@ internal fun RentRoute(
   }
  })
  val state by vm.state.collectAsState()
+ val currentSummaries = vm.summaries()
+ val reminderPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+  if (granted) RentReminderScheduler.sync(context, currentSummaries.mapNotNull { summary ->
+   runCatching { ReminderBill(summary.record.id, LocalDate.parse(summary.record.dueDate), summary.outstanding) }.getOrNull()
+  })
+ }
  var paymentFor by remember { mutableStateOf<String?>(null) }
  var amount by remember { mutableStateOf("") }
  var paymentDate by remember { mutableStateOf(LocalDate.now().toString()) }
@@ -118,7 +132,14 @@ internal fun RentRoute(
   if (!state.savingPayment && state.message == "Payment recorded successfully." && state.paymentMutationRecordId == paymentFor) paymentFor = null
  }
  val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
- val summaries = vm.summaries()
+ val summaries = currentSummaries
+ LaunchedEffect(summaries) {
+  if (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+   RentReminderScheduler.sync(context, summaries.mapNotNull { summary ->
+    runCatching { ReminderBill(summary.record.id, LocalDate.parse(summary.record.dueDate), summary.outstanding) }.getOrNull()
+   })
+  }
+ }
  val expected = summaries.sumOf { it.record.totalDue }
  val collected = summaries.sumOf { it.paid }
  val outstanding = summaries.sumOf { it.outstanding }
@@ -136,6 +157,9 @@ internal fun RentRoute(
       OutlinedButton(onClick = { vm.shiftMonth(1) }) { Text("Next") }
      }
      Button(onClick = vm::generate, enabled = !state.generating && !state.loading) { Text(if (state.generating) "Generating…" else "Generate rent records") }
+     if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+      OutlinedButton(onClick = { reminderPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Enable rent reminders") }
+     }
     }
    }
   }
