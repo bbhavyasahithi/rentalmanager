@@ -41,6 +41,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rental.app.data.model.TenancyDto
 import com.rental.app.data.remote.SupabaseClientProvider
 import com.rental.app.data.repository.SupabaseTenancyRepository
+import com.rental.app.data.repository.SupabaseSecurityDepositRepository
+import com.rental.app.features.deposits.SecurityDepositViewModel
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import com.rental.app.features.tenancies.TenancyFormValues
 import com.rental.app.features.tenancies.TenancyViewModel
 import com.rental.app.features.tenancies.RoomOccupancyCalculator
@@ -65,10 +69,24 @@ internal fun TenanciesRoute(modifier: Modifier = Modifier) {
         }
     })
     val state by vm.state.collectAsState()
+    val depositVm: SecurityDepositViewModel = viewModel(factory = remember(client) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                SecurityDepositViewModel(SupabaseSecurityDepositRepository(client)) as T
+        }
+    })
+    val depositState by depositVm.state.collectAsState()
+    var depositTarget by remember { mutableStateOf<TenancyDto?>(null) }
+    var depositType by rememberSaveable { mutableStateOf("received") }
+    var depositAmount by rememberSaveable { mutableStateOf("") }
+    var depositDate by rememberSaveable { mutableStateOf(java.time.LocalDate.now().toString()) }
+    var depositReason by rememberSaveable { mutableStateOf("") }
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var moveOutTarget by remember { mutableStateOf<TenancyDto?>(null) }
 
     LaunchedEffect(Unit) { vm.load() }
+    LaunchedEffect(depositTarget?.id) { depositTarget?.id?.let { depositVm.load(it) } }
     LaunchedEffect(state.saveSuccessCount) {
         if (state.saveSuccessCount > 0) {
             showAdd = false
@@ -145,6 +163,13 @@ internal fun TenanciesRoute(modifier: Modifier = Modifier) {
                         Text("Move-in: ${tenancy.startDate}")
                         Text("Move-out: ${tenancy.endDate ?: "Not set"}")
                         Text("Monthly rent: ₹${"%.2f".format(tenancy.monthlyRent)}")
+                        TextButton(onClick = {
+                            depositTarget = tenancy
+                            depositType = "received"
+                            depositAmount = ""
+                            depositDate = java.time.LocalDate.now().toString()
+                            depositReason = ""
+                        }) { Text("Security deposit") }
                         if (tenancy.endDate == null) {
                             TextButton(onClick = { moveOutTarget = tenancy }) { Text("Record move-out") }
                         }
@@ -172,6 +197,63 @@ internal fun TenanciesRoute(modifier: Modifier = Modifier) {
             onSave = vm::addTenancy
         )
     }
+
+    depositTarget?.let { tenancy ->
+        AlertDialog(
+            onDismissRequest = { if (!depositState.saving) depositTarget = null },
+            title = { Text("Security deposit") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Current balance: ₹" + String.format(java.util.Locale.getDefault(), "%.2f", depositState.balance), fontWeight = FontWeight.SemiBold)
+                    if (depositState.loading) CircularProgressIndicator()
+                    depositState.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    depositState.message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
+                    Text("Transaction history", fontWeight = FontWeight.SemiBold)
+                    if (!depositState.loading && depositState.transactions.isEmpty()) Text("No deposit transactions recorded.")
+                    depositState.transactions.forEach { transaction ->
+                        Text("${transaction.transactionType.replaceFirstChar { it.uppercase() }} · ₹" + String.format(java.util.Locale.getDefault(), "%.2f", transaction.amount) + " · ${transaction.transactionDate}")
+                        transaction.reason?.let { Text("Reason: " + it, style = MaterialTheme.typography.bodySmall) }
+                    }
+                    Text("New transaction", fontWeight = FontWeight.SemiBold)
+                    ChoiceField(
+                        "Transaction type",
+                        listOf("received" to "Deposit received", "deduction" to "Deduction", "refund" to "Refund"),
+                        depositType,
+                        !depositState.saving
+                    ) { depositType = it }
+                    OutlinedTextField(
+                        value = depositAmount, onValueChange = { depositAmount = it },
+                        label = { Text("Amount (₹)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true, enabled = !depositState.saving,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = depositDate, onValueChange = { depositDate = it },
+                        label = { Text("Transaction date (YYYY-MM-DD)") },
+                        singleLine = true, enabled = !depositState.saving,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (depositType != "received") {
+                        OutlinedTextField(
+                            value = depositReason, onValueChange = { depositReason = it },
+                            label = { Text("Reason (required)") }, minLines = 2,
+                            enabled = !depositState.saving, modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !depositState.saving && !depositState.loading, onClick = {
+                    depositVm.record(depositType, depositAmount, depositDate, depositReason)
+                }) { Text(if (depositState.saving) "Saving…" else "Save transaction") }
+            },
+            dismissButton = {
+                TextButton(enabled = !depositState.saving, onClick = { depositTarget = null }) { Text("Close") }
+            }
+        )
+    }
+
     moveOutTarget?.let { tenancy ->
         var date by remember(tenancy.id) { mutableStateOf(java.time.LocalDate.now().toString()) }
         AlertDialog(
