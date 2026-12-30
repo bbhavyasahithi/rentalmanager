@@ -9,6 +9,8 @@ data class RentRecordDto(
  @SerialName("period_start") val periodStart: String,
  @SerialName("period_end") val periodEnd: String,
  @SerialName("rent_due") val rentDue: Double,
+ @SerialName("utility_due") val utilityDue: Double = 0.0,
+ val totalDue: Double get() = rentDue + utilityDue,
  @SerialName("due_date") val dueDate: String
 )
 @Serializable
