@@ -24,21 +24,21 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@v3
         with:
-          version: latest
+          version: 3.0.1
 
       - name: Start local Supabase stack
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector
 
       - name: Apply all migrations to a clean local database
-        run: supabase db reset --local
+        run: supabase db reset
 
       - name: Run pgTAP database regression tests
         shell: bash
         run: |
           set -o pipefail
-          supabase test db --local 2>&1 | tee supabase-pgtap.log
+          supabase test db 2>&1 | tee supabase-pgtap.log
 
       - name: Upload pgTAP output
         if: always()
