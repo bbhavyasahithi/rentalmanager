@@ -1,6 +1,6 @@
 -- M5 dashboard aggregates, property scope, reversals and landlord isolation.
 begin;
-select plan(36);
+select plan(40);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('75555555-5555-4555-8555-555555555555','authenticated','authenticated','m5-a@example.test','',now(),now(),now()),
@@ -23,6 +23,10 @@ insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start
 ('b5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555555',current_date - 1,12000);
 insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start_date,monthly_rent) values
 ('b5555555-5555-4555-8555-555555555556','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555556',current_date - 2,6000,current_date - 1);
+
+insert into public.property_expenses(landlord_id,property_id,category,description,amount,expense_date) values
+('75555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','maintenance','M5 lift repair',500,current_date),
+('75555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555556','utilities','M5 utility bill',750,current_date);
 
 -- Historical tenancy in room 501 must not make the room count twice.
 insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start_date,end_date,monthly_rent) values
@@ -66,6 +70,10 @@ select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->
 select lives_ok($$select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',10000,current_date,'d5555555-5555-4555-8555-555555555557',null,null)$$,'remaining balance payment completes the rent record');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'collected')::numeric,12000::numeric,'fully paid record contributes all valid payments to collected');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'outstanding')::numeric,11000::numeric,'only unpaid tenancies remain outstanding after first is paid');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'totalExpenses')::numeric,1250::numeric,'dashboard sums expenses for the selected billing month');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'netIncome')::numeric,10750::numeric,'net income is collected rent minus monthly expenses');
+select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'totalExpenses')::numeric,500::numeric,'property filter scopes expense totals');
+select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'expensesByProperty'),2,'dashboard returns property-wise expense totals');
 select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),2,'fully paid record is excluded while unpaid tenancies remain');
 select throws_ok($$select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$$,'22023','billing month must be the first day');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'expected')::numeric,0::numeric,'empty billing month has zero expected rent');
