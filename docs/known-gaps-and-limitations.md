@@ -16,7 +16,7 @@
 11. Payment PDF receipts and Android share-sheet delivery are implemented in source; receipt generation and sharing still need runtime verification. Direct WhatsApp integration is not implemented.
 12. Monthly dashboard CSV export is implemented in source, including financial totals, property-wise expenses, and outstanding rent rows. CSV generation and sharing need runtime verification. Excel export and detailed transaction-level exports are not implemented.
 13. Rent reminders are implemented as local Android alarms for three days before and one day after the due date. They synchronize when the Rent screen loads or payment balances refresh; reboot rescheduling and device delivery still need implementation/verification.
-14. Agreement/document storage and maintenance request tracking are not implemented.
+14. Private property document upload/list/open/delete is implemented in source for PDF, JPG and PNG files up to 10 MB. Metadata supports optional tenant and tenancy associations, but the current UI uploads at property level only; tenant/tenancy linking and runtime verification remain outstanding. Maintenance request tracking is not implemented.
 
 ## Product and design gaps
 14. Product requirements remain a provisional research draft and need landlord validation.
