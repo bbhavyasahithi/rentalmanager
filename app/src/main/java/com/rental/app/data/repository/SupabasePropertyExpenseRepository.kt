@@ -4,7 +4,6 @@ import com.rental.app.data.model.PropertyExpenseDto
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.query.filter.eq
 
 class SupabasePropertyExpenseRepository(private val client: SupabaseClient) : PropertyExpenseRepository {
     private fun ownerId(): String = client.auth.currentUserOrNull()?.id
