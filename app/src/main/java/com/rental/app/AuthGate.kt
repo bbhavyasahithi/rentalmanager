@@ -35,7 +35,8 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.rental.app.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.providers.Email
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
 
@@ -61,8 +62,8 @@ internal fun AuthGate() {
         client = configuredClient
         configuredClient.auth.sessionStatus.collect { status ->
             when (status) {
-                SessionStatus.LoadingFromStorage -> initializing = true
-                SessionStatus.NetworkError -> {
+                SessionStatus.Initializing -> initializing = true
+                is SessionStatus.RefreshFailure -> {
                     // Do not retain account-scoped ViewModels when session ownership
                     // cannot be confirmed. ViewModelStore.clear() cancels their jobs.
                     sessionViewModelStoreOwner.clear()
@@ -70,7 +71,7 @@ internal fun AuthGate() {
                     initializing = false
                     configurationError = "We couldn't check your saved session. Check your internet connection and reopen the app."
                 }
-                SessionStatus.NotAuthenticated -> {
+                is SessionStatus.NotAuthenticated -> {
                     // A new account must never inherit the previous account's
                     // in-memory screen state or in-flight ViewModel work.
                     sessionViewModelStoreOwner.clear()
