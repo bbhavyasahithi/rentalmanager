@@ -90,7 +90,7 @@ internal fun AuthGate() {
                     sessionViewModelStoreOwner.clear()
                     authenticated = false
                     initializing = false
-                    configurationError = "We couldn't check your saved session. Check your internet connection and reopen the app."
+                    configurationError = "We couldn't check your saved session. Check your internet connection and try again."
                 }
                 SessionStatus.NotAuthenticated -> {
                     // A new account must never inherit the previous account's
@@ -147,7 +147,7 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onR
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(configurationError) }
+    var message by remember(configurationError) { mutableStateOf<String?>(configurationError) }
     val scope = rememberCoroutineScope()
     val validEmail = AuthInputValidator.isValidEmail(email)
     val validPassword = AuthInputValidator.isValidPassword(password)
