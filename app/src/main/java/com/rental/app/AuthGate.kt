@@ -55,6 +55,7 @@ internal fun AuthGate() {
     var retryAttempt by remember { mutableStateOf(0) }
     var connectivityRetry by remember { mutableStateOf(0) }
     var connectivityResult by remember { mutableStateOf<ConnectivityResult?>(null) }
+    var sessionRestoreTimedOut by remember { mutableStateOf(false) }
     val parentViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val sessionViewModelStoreOwner = remember(parentViewModelStoreOwner) {
         SessionScopedViewModelStoreOwner(parentViewModelStoreOwner)
@@ -67,6 +68,7 @@ internal fun AuthGate() {
     }
 
     LaunchedEffect(retryAttempt) {
+        sessionRestoreTimedOut = false
         initializing = true
         configurationError = null
         val result = SupabaseClientProvider.get()
@@ -80,6 +82,7 @@ internal fun AuthGate() {
             configuredClient.auth.sessionStatus.first { it != SessionStatus.Initializing }
         }
         if (initialStatus == null) {
+            sessionRestoreTimedOut = true
             sessionViewModelStoreOwner.clear()
             authenticated = false
             initializing = false
@@ -95,7 +98,7 @@ internal fun AuthGate() {
         }
         configuredClient.auth.sessionStatus.collect { status ->
             when (status) {
-                SessionStatus.Initializing -> initializing = true
+                SessionStatus.Initializing -> if (!sessionRestoreTimedOut) initializing = true
                 is SessionStatus.RefreshFailure -> {
                     // Do not retain account-scoped ViewModels when session ownership
                     // cannot be confirmed. ViewModelStore.clear() cancels their jobs.
