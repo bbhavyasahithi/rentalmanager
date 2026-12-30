@@ -7,6 +7,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.eq
 import io.github.jan.supabase.postgrest.query.order
 import io.github.jan.supabase.postgrest.query.range
 import kotlinx.serialization.json.buildJsonObject
@@ -15,29 +16,6 @@ import kotlinx.serialization.json.put
 class SupabaseRentRepository(private val client: SupabaseClient) : RentRepository {
     private fun requireSession() {
         check(client.auth.currentUserOrNull() != null) { "Please sign in again." }
-    }
-
-    /**
-     * PostgREST installations commonly cap a response at 1,000 rows.
-     * Fetch in deterministic primary-key order until a short page is returned,
-     * so rent history and payment balances are not silently truncated.
-     */
-    private suspend inline fun <reified T : Any> fetchAll(
-        table: String,
-        crossinline filters: io.github.jan.supabase.postgrest.query.filter.FilterOperation? = null
-    ): List<T> {
-        val result = mutableListOf<T>()
-        var offset = 0L
-        while (true) {
-            val page = client.from(table).select {
-                if (filters != null) filter { filters }
-                order("id", Order.ASCENDING)
-                range(offset, offset + PAGE_SIZE - 1)
-            }.decodeList<T>()
-            result += page
-            if (page.size < PAGE_SIZE) return result
-            offset += PAGE_SIZE
-        }
     }
 
     override suspend fun getRentRecords(month: String): List<RentRecordDto> {
