@@ -15,6 +15,7 @@ Core workflow: **Property → Rooms → Tenant Registration → Room Assignment 
 7. **M7 — Property expenses:** property-level expense tracking with categories, dates, notes, add/edit/delete, landlord RLS, and per-property totals.
 8. **M8 — Financial dashboard:** monthly expense totals, net rental income after expenses, and property-wise expense breakdown alongside rent collection metrics.
 9. **M9 — Utility management:** property-level electricity/water meters, configurable unit rates, dated readings, automatic consumption and charge calculations, and reading history.
+10. **M10 — Utility billing integration:** assign a utility reading to the matching tenancy, attach its charge to that month's rent record, and include the charge in payment balance and dashboard totals.
 
 ## Core integrity rules
 - Landlord-owned records are scoped by landlord_id and protected by RLS.
@@ -33,7 +34,7 @@ Source presence is not test evidence. Android builds, automated test suites, dat
 ## Remaining product scope
 - End-to-end verification of M6 security deposits and M7 property expenses.
 - End-to-end verification of the M8 monthly income-versus-expense dashboard and M9 utility meter workflows.
-- Linking utility charges into tenant rent/payment records.
+- End-to-end verification of utility billing and payment balance integration.
 - Utility meter readings and additional/utility charge calculation.
 - Receipts and sharing.
 - Reports and exports.
