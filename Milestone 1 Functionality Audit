@@ -548,3 +548,19 @@ Still open:
 - SAH-9 live project connectivity and packaged-artifact checks remain unverified.
 
 Do not mark SAH-7 or SAH-9 Done until the required CI/device and development-project evidence exists.
+
+
+## 2026-12-30 follow-up — audit status correction
+
+This section supersedes the stale SAH-7 / SAH-9 / SAH-12 gap statements above where they conflict.
+
+- SAH-7 GWT-10 and SAH-12 GWT-06: `AuthGate` now bounds the initial session restoration wait to 10 seconds and shows a `Try again` action when a configured client cannot restore the session. This is source-level implementation evidence only; CI and device verification are still pending.
+- SAH-7 GWT-13: `MainActivityLaunchTest` now checks that the app identity is displayed on cold launch. The test has not yet passed in CI.
+- SAH-7 GWT-17 and SAH-12 GWT-08: implementation is present; status remains **Not verified** until the unit/instrumented test pipeline passes.
+- SAH-9 GWT-07: local HTTP is accepted only when `allowInsecureLocalHttp` is true; the default follows `BuildConfig.DEBUG`. Release config therefore rejects local HTTP.
+- SAH-9 GWT-09: both Gradle configuration and runtime `SupabaseConfig` reject `sb_secret_` keys and legacy JWTs with the `service_role` role.
+- SAH-9 GWT-16: release configuration errors use neutral service-unavailable copy; detailed `local.properties` guidance is debug-only.
+- SAH-7 GWT-03 remains a gap: the Gradle Wrapper scripts and wrapper JAR are not committed.
+- SAH-9 GWT-18 / SAH-10: the connectivity checker is still not wired into the app's startup or user-facing UI. This remains the next functional integration item.
+
+Do not mark these tickets Done based only on source changes. Require green CI, emulator/device evidence, and live development-project verification where applicable.
