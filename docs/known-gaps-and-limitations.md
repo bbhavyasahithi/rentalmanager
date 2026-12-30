@@ -10,12 +10,13 @@
 ## Feature gaps
 6. Security-deposit database ledger/RPC and tenancy-screen UI are implemented; pgTAP and Android validator tests are authored but not yet confirmed passing.
 7. Deposit balance is not yet shown in tenant/tenancy screens or dashboard.
-8. Property expense tracking and income-versus-expense reporting are not implemented.
-9. Electricity meter readings, water charges, and other utility billing are not implemented.
-10. Payment/deposit receipts, PDF generation, and WhatsApp sharing are not implemented.
-11. Reports and CSV/Excel export are not implemented.
-12. Rent reminders and notifications are not implemented.
-13. Agreement/document storage and maintenance request tracking are not implemented.
+8. Property-level expense tracking is implemented in source with add/edit/delete, categories, date/amount validation and property totals. Migration and pgTAP tests are authored but not executed.
+9. Consolidated monthly income-versus-expense reporting and dashboard integration are not implemented.
+10. Electricity meter readings, water charges, and other utility billing are not implemented.
+11. Payment/deposit receipts, PDF generation, and WhatsApp sharing are not implemented.
+12. Reports and CSV/Excel export are not implemented.
+13. Rent reminders and notifications are not implemented.
+14. Agreement/document storage and maintenance request tracking are not implemented.
 
 ## Product and design gaps
 14. Product requirements remain a provisional research draft and need landlord validation.
