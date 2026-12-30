@@ -1,5 +1,6 @@
 package com.rental.app.data.remote
 
+import com.rental.app.BuildConfig
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
@@ -16,11 +17,12 @@ object SupabaseClientProvider {
 
     fun get(config: SupabaseConfig = SupabaseConfig.fromBuildConfig()): Result<SupabaseClient> {
         if (!config.isConfigured) {
-            return Result.failure(
-                IllegalStateException(
-                    "Supabase is not configured. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to local.properties."
-                )
-            )
+            val message = if (BuildConfig.DEBUG) {
+                "Supabase configuration is missing or invalid. Check SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in local.properties."
+            } else {
+                "The service is temporarily unavailable. Please try again later."
+            }
+            return Result.failure(IllegalStateException(message))
         }
 
         return runCatching {
