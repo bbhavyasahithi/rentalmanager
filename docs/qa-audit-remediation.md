@@ -17,7 +17,7 @@
 ## Follow-up remediation
 - F18-03 (partially remediated): typed request keys and payload verification prevent delimiter collisions and mismatched request-ID reuse. Request IDs are still not durable across process death; persisted request journal and process-restart regression remain required.
 - F18-04 (source remediation): introduced `BusinessClock` with an explicit `Asia/Kolkata` zone. Rent month defaults, future-payment-date validation, reminder alarm timestamps, and receipt-generation timestamps now use the business zone rather than the phone's configured timezone. Fixed-clock boundary tests cover the India date/month rollover and 9 AM reminder instant. Runtime execution remains NOT RUN.
-- F18-05: complete and consistent paginated rent/payment reads.
+- F18-05 (source remediation): rent records, payments and payment reversals are fetched in deterministic ID order using 500-row PostgREST ranges until a short page is returned, avoiding silent truncation at the server response cap. Runtime pagination tests with more than one page and concurrent-write behavior remain NOT RUN.
 - F18-06: dashboard aggregate numeric capacity.
 - F18-07: run the new NaN/infinity pgTAP assertions against PostgreSQL; runtime verification is still pending.
 - F18-08: exact-SHA CI/JUnit/pgTAP/Android evidence and release qualification.
