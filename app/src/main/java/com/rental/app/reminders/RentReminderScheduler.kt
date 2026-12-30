@@ -17,7 +17,7 @@ object RentReminderScheduler {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         records.forEach { bill ->
-            if (bill.outstanding > 0.009) {
+            if (bill.outstanding.isFinite() && bill.outstanding > 0.009) {
                 // Keep enough information to reconstruct alarms after Android clears
                 // them during a device reboot.
                 prefs.edit()
