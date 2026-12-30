@@ -54,7 +54,7 @@ begin
     if v_landlord is null then
         raise exception 'Authentication required' using errcode = '42501';
     end if;
-    if p_transaction_type not in ('received', 'deduction', 'refund') then
+    if p_transaction_type is null or p_transaction_type not in ('received', 'deduction', 'refund') then
         raise exception 'Unsupported deposit transaction type' using errcode = '22023';
     end if;
     if p_amount is null or p_amount <= 0 or p_amount <> round(p_amount, 2) then
