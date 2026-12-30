@@ -8,12 +8,13 @@
 - Tenant and tenancy repositories, ViewModels, and Compose routes.
 - Rent generation, payment recording, payment reversal, balance calculation, and rent UI.
 - Dashboard summary RPC, repository, ViewModel, dashboard UI, filters, drill-down navigation, and monthly expense/net-income summaries.
-- Supabase migrations and pgTAP test files for M1–M11.
+- Supabase migrations and pgTAP test files for M1–M12.
 - M6 security-deposit append-only ledger migration, RPC, tests, repository, ViewModel, and tenancy-screen UI.
 - M7 property expense migration, landlord-scoped RLS, pgTAP tests, repository, ViewModel, validation, and property-detail UI for add/edit/delete and expense totals.
 - M9 utility meter and reading migration, landlord RLS, calculated consumption/charges, repository, ViewModel, validator tests, and property-detail UI for electricity/water.
 - M10 utility billing ledger and RPC to assign a reading to a matching tenancy, attach the charge to the month's rent snapshot, include utility charges in payment balance limits and dashboard totals, and show billed/unbilled readings in property details.
 - M11 PDF payment receipts generated on demand from payment history, including rent/utility summary, payment metadata and reversal status, shared securely through Android FileProvider.
+- M12 monthly CSV report export from dashboard summary with financial totals, property expense breakdown, and outstanding rent rows; secure share-sheet access.
 
 ## Not yet verified or not yet available
 - No successful Android build or APK installation has been recorded in this repository status.
@@ -22,7 +23,7 @@
 - Authentication, RLS isolation, rent, payment concurrency, and deposit RPCs still require execution against a real local/hosted Supabase environment.
 - The M6 security-deposit backend and tenancy-screen UI are present; the end-to-end workflow still requires Android and Supabase verification.
 - Security deposits are not yet included in dashboard/reporting.
-- Utility charge billing to tenant rent records, receipts, exports, reminders, and document storage remain unimplemented.
+- PDF payment receipts and monthly CSV reports are present in source. Rent reminders, document storage, detailed transaction exports, and Excel workbook export remain unimplemented.
 - M8 monthly financial dashboard totals and property-wise expense breakdown are present in source; execution and end-to-end verification remain pending.
 - Signed release APK/AAB and Play Store readiness are not established.
 
