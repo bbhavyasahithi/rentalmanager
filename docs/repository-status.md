@@ -16,7 +16,7 @@
 - Unit, instrumentation, Maestro, and pgTAP suites have not been confirmed as passing.
 - Supabase migrations have not been confirmed as applied to a live project.
 - Authentication, RLS isolation, rent, payment concurrency, and deposit RPCs still require execution against a real local/hosted Supabase environment.
-- The M6 security-deposit backend is present, but its Android user interface and end-to-end workflow are not implemented yet.
+- The M6 security-deposit backend and tenancy-screen UI are present; the end-to-end workflow still requires Android and Supabase verification.
 - Security deposits are not yet included in dashboard/reporting.
 - Expenses, utility charges, receipts, exports, reminders, and document storage remain unimplemented.
 - Signed release APK/AAB and Play Store readiness are not established.
