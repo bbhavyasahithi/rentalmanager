@@ -689,7 +689,8 @@ private fun PropertyDocumentsSection(client: io.github.jan.supabase.SupabaseClie
                         error = null
                         try {
                             val bytes = repository.download(document)
-                            val file = File(context.cacheDir, "rental-document-${document.id}")
+                            val documentsDir = File(context.cacheDir, "documents").apply { mkdirs() }
+                            val file = File(documentsDir, "rental-document-${document.id}")
                             file.writeBytes(bytes)
                             val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
                             val intent = Intent(Intent.ACTION_VIEW).apply {
