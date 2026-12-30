@@ -24,7 +24,7 @@ class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRep
 
     override suspend fun getReadings(meterId: String): List<UtilityReadingDto> {
         ownerId()
-        return client.from("utility_readings").select { filter { eq("meter_id", meterId) } }.decodeList()
+        return client.from("utility_readings").select { filter { eq("meter_id", meterId) } }.decodeList<UtilityReadingDto>()
             .sortedByDescending { it.readingDate }
     }
 
