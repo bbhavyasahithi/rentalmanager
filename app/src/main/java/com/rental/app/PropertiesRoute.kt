@@ -47,6 +47,10 @@ import com.rental.app.data.model.RoomDto
 import com.rental.app.data.remote.SupabaseClientProvider
 import com.rental.app.data.repository.SupabasePropertyRepository
 import com.rental.app.features.properties.PropertyViewModel
+import com.rental.app.data.model.PropertyExpenseDto
+import com.rental.app.data.repository.SupabasePropertyExpenseRepository
+import com.rental.app.features.expenses.PropertyExpenseViewModel
+import io.github.jan.supabase.auth.auth
 
 @Composable
 internal fun PropertiesRoute(
@@ -74,6 +78,18 @@ internal fun PropertiesRoute(
         return
     }
     val state by vm.state.collectAsState()
+    val client = clientResult.getOrThrow()
+    val expenseVm: PropertyExpenseViewModel = viewModel(factory = remember(client) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                PropertyExpenseViewModel(SupabasePropertyExpenseRepository(client)) as T
+        }
+    })
+    val expenseState by expenseVm.state.collectAsState()
+    var addingExpense by rememberSaveable { mutableStateOf(false) }
+    var editingExpense by remember { mutableStateOf<PropertyExpenseDto?>(null) }
+    var deletingExpense by remember { mutableStateOf<PropertyExpenseDto?>(null) }
     var selectedProperty by remember { mutableStateOf<PropertyDto?>(null) }
     var addingProperty by rememberSaveable { mutableStateOf(false) }
     var editingProperty by remember { mutableStateOf<PropertyDto?>(null) }
@@ -90,7 +106,10 @@ internal fun PropertiesRoute(
         }
     }
     LaunchedEffect(selectedProperty?.id) {
-        selectedProperty?.id?.let(vm::loadRooms)
+        selectedProperty?.id?.let { id ->
+            vm.loadRooms(id)
+            client.auth.currentUserOrNull()?.id?.let { expenseVm.load(id, it) }
+        }
     }
 
     if (selectedProperty != null) {
@@ -131,6 +150,42 @@ internal fun PropertiesRoute(
                         }
                     }
                 }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Expenses", style = MaterialTheme.typography.titleLarge)
+                            Text("Total: ₹" + String.format(java.util.Locale.getDefault(), "%.2f", expenseState.total), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick = { addingExpense = true }) { Icon(Icons.Default.Add, null); Text(" Add expense") }
+                    }
+                }
+                if (expenseState.loading && expenseState.expenses.isEmpty()) item { CircularProgressIndicator() }
+                if (!expenseState.loading && expenseState.expenses.isEmpty() && expenseState.error == null) item { Text("No expenses recorded for this property.") }
+                items(expenseState.expenses, key = { it.id ?: "${it.category}-${it.expenseDate}-${it.description}" }) { expense ->
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Row(horizontalArrangement = Arrangement.SpaceBetween) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(expense.description, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(expense.category.replaceFirstChar { it.uppercase() } + " · " + expense.expenseDate, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Text("₹" + String.format(java.util.Locale.getDefault(), "%.2f", expense.amount), fontWeight = FontWeight.SemiBold)
+                            }
+                            expense.notes?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                            Row {
+                                TextButton(onClick = { editingExpense = expense }) { Text("Edit") }
+                                TextButton(onClick = { deletingExpense = expense }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                            }
+                        }
+                    }
+                }
+                expenseState.error?.let { error ->
+                    item {
+                        Text(error, color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { client.auth.currentUserOrNull()?.id?.let { expenseVm.load(property.id, it) } }) { Text("Retry") }
+                    }
+                }
+                expenseState.message?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
                 state.errorMessage?.let {
                     item {
                         Text(it, color = MaterialTheme.colorScheme.error)
@@ -185,6 +240,43 @@ internal fun PropertiesRoute(
         }
     }
 
+
+    if (addingExpense) PropertyExpenseDialog(
+        title = "Add expense",
+        saving = expenseState.saving,
+        onDismiss = { addingExpense = false },
+        onSave = { category, description, amount, date, notes ->
+            expenseVm.save(null, category, description, amount, date, notes)
+            addingExpense = false
+        }
+    )
+    editingExpense?.let { expense ->
+        PropertyExpenseDialog(
+            title = "Edit expense",
+            initial = expense,
+            saving = expenseState.saving,
+            onDismiss = { editingExpense = null },
+            onSave = { category, description, amount, date, notes ->
+                expenseVm.save(expense, category, description, amount, date, notes)
+                editingExpense = null
+            }
+        )
+    }
+    deletingExpense?.let { expense ->
+        AlertDialog(
+            onDismissRequest = { if (expenseState.deletingId == null) deletingExpense = null },
+            title = { Text("Delete expense?") },
+            text = { Text("Delete ${expense.description} from this property's expense history?") },
+            confirmButton = {
+                TextButton(enabled = expenseState.deletingId == null, onClick = {
+                    expense.id?.let(expenseVm::delete)
+                    deletingExpense = null
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { deletingExpense = null }) { Text("Cancel") } }
+        )
+    }
+
     if (addingProperty) PropertyFormDialog(
         title = "Add property",
         saving = state.isSaving,
@@ -223,6 +315,63 @@ internal fun PropertiesRoute(
             }
         )
     }
+}
+
+
+@Composable
+private fun PropertyExpenseDialog(
+    title: String,
+    initial: PropertyExpenseDto? = null,
+    saving: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String, String?) -> Unit
+) {
+    var category by rememberSaveable(initial?.id) { mutableStateOf(initial?.category ?: "maintenance") }
+    var description by rememberSaveable(initial?.id) { mutableStateOf(initial?.description.orEmpty()) }
+    var amount by rememberSaveable(initial?.id) { mutableStateOf(initial?.amount?.toString().orEmpty()) }
+    var date by rememberSaveable(initial?.id) { mutableStateOf(initial?.expenseDate ?: java.time.LocalDate.now().toString()) }
+    var notes by rememberSaveable(initial?.id) { mutableStateOf(initial?.notes.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.ExposedDropdownMenuBox(
+                    expanded = false,
+                    onExpandedChange = {}
+                ) {
+                    OutlinedTextField(
+                        value = category.replaceFirstChar { it.uppercase() },
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Category") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    androidx.compose.material3.ExposedDropdownMenu(
+                        expanded = false,
+                        onDismissRequest = {}
+                    ) { }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("maintenance", "repairs", "utilities", "taxes", "insurance", "cleaning", "other").forEach { option ->
+                        TextButton(onClick = { category = option }) {
+                            Text(if (category == option) "• " + option.replaceFirstChar { it.uppercase() } else option.replaceFirstChar { it.uppercase() })
+                        }
+                    }
+                }
+                OutlinedTextField(description, { description = it }, label = { Text("Description") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(amount, { amount = it }, label = { Text("Amount (₹)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(date, { date = it }, label = { Text("Expense date (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(notes, { notes = it }, label = { Text("Notes (optional)") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !saving, onClick = { onSave(category, description, amount, date, notes) }) {
+                Text(if (saving) "Saving…" else "Save")
+            }
+        },
+        dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable
