@@ -17,8 +17,10 @@
 - M12 monthly CSV report export from dashboard summary with financial totals, property expense breakdown, and outstanding rent rows; secure share-sheet access.
 - M13 local Android rent reminders scheduled three days before unpaid bills are due and one day after the due date; notifications use a dedicated channel and Android 13+ runtime permission.
 - M14 private Supabase Storage bucket for rental documents, landlord-scoped Storage and metadata RLS, property document upload/list/open/delete UI, PDF/JPG/PNG validation and 10 MB limit.
+- M15 maintenance request schema with property/room ownership constraints, landlord-scoped RLS, request DTO, Supabase repository, and input validation with unit tests authored.
 
 ## Not yet verified or not yet available
+- M15 currently provides the maintenance data model, repository and validation foundation; a Compose maintenance workflow, ViewModel, status/history UI, and maintenance expense conversion are still outstanding.
 - No successful Android build or APK installation has been recorded in this repository status.
 - Unit, instrumentation, Maestro, and pgTAP suites have not been confirmed as passing.
 - Supabase migrations have not been confirmed as applied to a live project.
