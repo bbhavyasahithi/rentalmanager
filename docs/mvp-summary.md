@@ -17,6 +17,7 @@ Core workflow: **Property → Rooms → Tenant Registration → Room Assignment 
 9. **M9 — Utility management:** property-level electricity/water meters, configurable unit rates, dated readings, automatic consumption and charge calculations, and reading history.
 10. **M10 — Utility billing integration:** assign a utility reading to the matching tenancy, attach its charge to that month's rent record, and include the charge in payment balance and dashboard totals.
 11. **M11 — Payment receipts:** generate PDF receipts from payment history with rent/utility totals, payment metadata, reversal status, and secure Android sharing.
+12. **M12 — Monthly reporting and export:** export dashboard financial totals, property-wise expenses, and outstanding rent details to a shareable CSV file; correct dashboard outstanding calculations to include utility charges.
 
 ## Core integrity rules
 - Landlord-owned records are scoped by landlord_id and protected by RLS.
@@ -37,7 +38,7 @@ Source presence is not test evidence. Android builds, automated test suites, dat
 - End-to-end verification of the M8 monthly income-versus-expense dashboard and M9 utility meter workflows.
 - End-to-end verification of utility billing and payment balance integration.
 - Utility meter readings and additional/utility charge calculation.
-- Runtime verification of PDF receipt creation and sharing; direct WhatsApp integration.
+- Runtime verification of PDF receipt creation, CSV report export and sharing; direct WhatsApp integration, Excel workbook export, detailed transaction exports, reminders, and document storage.
 - Reports and exports.
 - Rent reminders and notifications.
 - Agreement/document storage and maintenance tracking.
