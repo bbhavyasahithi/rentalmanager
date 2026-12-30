@@ -12,6 +12,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
 
+private data class PropertyCreateRequestKey(
+    val name: String,
+    val fullAddress: String,
+    val city: String,
+    val state: String,
+    val pinCode: String,
+    val description: String?
+)
+
+private data class RoomCreateRequestKey(
+    val propertyId: String,
+    val roomNumber: String,
+    val floor: String?
+)
+
 data class PropertyUiState(
     val properties: List<PropertyDto> = emptyList(),
     val roomsByProperty: Map<String, List<RoomDto>> = emptyMap(),
@@ -25,8 +40,8 @@ data class PropertyUiState(
 class PropertyViewModel(
     private val repository: PropertyRepository
 ) : ViewModel() {
-    private val pendingPropertyRequests = mutableMapOf<String, String>()
-    private val pendingRoomRequests = mutableMapOf<String, String>()
+    private val pendingPropertyRequests = mutableMapOf<PropertyCreateRequestKey, String>()
+    private val pendingRoomRequests = mutableMapOf<RoomCreateRequestKey, String>()
     private val _state = MutableStateFlow(PropertyUiState())
     val state: StateFlow<PropertyUiState> = _state.asStateFlow()
 
@@ -66,7 +81,7 @@ class PropertyViewModel(
             return
         }
         if (_state.value.isSaving) return
-        val requestKey = listOf(cleanName, cleanAddress, cleanCity, cleanState, cleanPin, cleanDescription.orEmpty()).joinToString("|")
+        val requestKey = PropertyCreateRequestKey(cleanName, cleanAddress, cleanCity, cleanState, cleanPin, cleanDescription)
         val requestId = pendingPropertyRequests.getOrPut(requestKey) { UUID.randomUUID().toString() }
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
@@ -128,7 +143,7 @@ class PropertyViewModel(
         if (_state.value.isSaving) return
         val cleanNumber = roomNumber.trim()
         val cleanFloor = floor?.trim()?.ifBlank { null }
-        val requestKey = "$propertyId|$cleanNumber|${cleanFloor.orEmpty()}"
+        val requestKey = RoomCreateRequestKey(propertyId, cleanNumber, cleanFloor)
         val requestId = pendingRoomRequests.getOrPut(requestKey) { UUID.randomUUID().toString() }
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null) }
