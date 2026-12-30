@@ -22,7 +22,7 @@ class SystemBackNavigationTest {
             }
         }
 
-        composeRule.onNodeWithText("Manage your properties").assertIsDisplayed()
+        composeRule.onNodeWithText("Your rental overview").assertIsDisplayed()
         composeRule.onNodeWithText("Properties").performClick()
         composeRule.onNodeWithText("Manage your properties").assertIsDisplayed()
 
