@@ -39,36 +39,36 @@ select is(
     'landlord A cannot read landlord B profile'
 );
 select results_eq(
-    $$update public.profiles
+    $$$update public.profiles
       set full_name = 'Landlord A Updated'
       where id = '11111111-1111-4111-8111-111111111111'
-      returning id$$,
+      returning id$$$,
     ARRAY['11111111-1111-4111-8111-111111111111'::uuid],
     'landlord A can update their own profile'
 );
 select throws_ok(
-    $insert into public.profiles (id, full_name)
-      values ('22222222-2222-4222-8222-222222222222', 'Forged owner')$,
+    $$insert into public.profiles (id, full_name)
+      values ('22222222-2222-4222-8222-222222222222', 'Forged owner')$$,
     '42501',
     'landlord A cannot insert a profile for landlord B'
 );
 select throws_ok(
-    $update public.profiles
+    $$update public.profiles
       set created_at = now() + interval '1 day'
-      where id = '11111111-1111-4111-8111-111111111111'$,
+      where id = '11111111-1111-4111-8111-111111111111'$$,
     '42501',
     'landlord A cannot modify the system-managed created_at field'
 );
 select is_empty(
-    $update public.profiles
+    $$update public.profiles
       set full_name = 'Tampered'
       where id = '22222222-2222-4222-8222-222222222222'
-      returning id$,
+      returning id$$,
     'landlord A cannot update landlord B profile'
 );
 select throws_ok(
-    $delete from public.profiles
-      where id = '22222222-2222-4222-8222-222222222222'$,
+    $$delete from public.profiles
+      where id = '22222222-2222-4222-8222-222222222222'$$,
     '42501',
     'landlord A cannot delete landlord B profile'
 );
@@ -81,10 +81,10 @@ select is(
     'landlord B sees exactly their own profile'
 );
 select results_eq(
-    $update public.profiles
+    $$update public.profiles
       set full_name = 'Landlord B Updated'
       where id = '22222222-2222-4222-8222-222222222222'
-      returning id$,
+      returning id$$,
     ARRAY['22222222-2222-4222-8222-222222222222'::uuid],
     'landlord B can update their own profile'
 );
@@ -98,18 +98,18 @@ select is(
     'anonymous users cannot read profiles'
 );
 select throws_ok(
-    $insert into public.profiles (id, full_name)
-      values ('33333333-3333-4333-8333-333333333333', 'Anonymous')$,
+    $$insert into public.profiles (id, full_name)
+      values ('33333333-3333-4333-8333-333333333333', 'Anonymous')$$,
     '42501',
     'anonymous users cannot insert profiles'
 );
 select throws_ok(
-    $update public.profiles set full_name = 'Anonymous tampering'$,
+    $$update public.profiles set full_name = 'Anonymous tampering'$$,
     '42501',
     'anonymous users cannot update profiles'
 );
 select throws_ok(
-    $delete from public.profiles$,
+    $$delete from public.profiles$$,
     '42501',
     'anonymous users cannot delete profiles'
 );
