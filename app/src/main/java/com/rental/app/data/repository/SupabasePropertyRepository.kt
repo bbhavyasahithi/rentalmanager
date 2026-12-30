@@ -52,7 +52,18 @@ class SupabasePropertyRepository(
             val existing = client.from("properties").select {
                 filter { eq("id", requestId) }
             }.decodeList<PropertyDto>().singleOrNull()
-            if (existing != null) existing else throw failure
+            if (existing != null) {
+                require(
+                    existing.landlordId == ownerId &&
+                        existing.name == property.name &&
+                        existing.fullAddress == property.fullAddress &&
+                        existing.city == property.city &&
+                        existing.state == property.state &&
+                        existing.pinCode == property.pinCode &&
+                        existing.description == property.description
+                ) { "Create request ID was already used for a different property payload." }
+                existing
+            } else throw failure
         }
     }
 
@@ -95,10 +106,19 @@ class SupabasePropertyRepository(
         return try {
             client.from("rooms").insert(room) { select() }.decodeSingle()
         } catch (failure: Throwable) {
+            if (failure is CancellationException) throw failure
             val existing = client.from("rooms").select {
                 filter { eq("id", requestId) }
             }.decodeList<RoomDto>().singleOrNull()
-            if (existing != null) existing else throw failure
+            if (existing != null) {
+                require(
+                    existing.landlordId == room.landlordId &&
+                        existing.propertyId == room.propertyId &&
+                        existing.roomNumber == room.roomNumber &&
+                        existing.floor == room.floor
+                ) { "Create request ID was already used for a different room payload." }
+                existing
+            } else throw failure
         }
     }
 
