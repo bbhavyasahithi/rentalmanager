@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-private data class PropertyCreateRequestKey(
+internal data class PropertyCreateRequestKey(
     val name: String,
     val fullAddress: String,
     val city: String,
@@ -21,7 +21,7 @@ private data class PropertyCreateRequestKey(
     val description: String?
 )
 
-private data class RoomCreateRequestKey(
+internal data class RoomCreateRequestKey(
     val propertyId: String,
     val roomNumber: String,
     val floor: String?
