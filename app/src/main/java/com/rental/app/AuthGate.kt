@@ -38,6 +38,7 @@ import com.rental.app.data.remote.SupabaseConfig
 import com.rental.app.data.remote.SupabaseConnectivityChecker
 import com.rental.app.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.providers.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
@@ -76,7 +77,7 @@ internal fun AuthGate() {
         }
         client = configuredClient
         val initialStatus = withTimeoutOrNull(SESSION_RESTORE_TIMEOUT_MS) {
-            configuredClient.auth.sessionStatus.first { it != SessionStatus.LoadingFromStorage }
+            configuredClient.auth.sessionStatus.first { it != SessionStatus.Initializing }
         }
         if (initialStatus == null) {
             sessionViewModelStoreOwner.clear()
@@ -95,7 +96,7 @@ internal fun AuthGate() {
         configuredClient.auth.sessionStatus.collect { status ->
             when (status) {
                 SessionStatus.LoadingFromStorage -> if (initialStatus != null) initializing = true
-                SessionStatus.NetworkError -> {
+                is SessionStatus.RefreshFailure -> {
                     // Do not retain account-scoped ViewModels when session ownership
                     // cannot be confirmed. ViewModelStore.clear() cancels their jobs.
                     sessionViewModelStoreOwner.clear()
@@ -103,7 +104,7 @@ internal fun AuthGate() {
                     initializing = false
                     configurationError = "We couldn't check your saved session. Check your internet connection and try again."
                 }
-                SessionStatus.NotAuthenticated -> {
+                is SessionStatus.NotAuthenticated -> {
                     // A new account must never inherit the previous account's
                     // in-memory screen state or in-flight ViewModel work.
                     sessionViewModelStoreOwner.clear()
