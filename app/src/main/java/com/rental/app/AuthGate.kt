@@ -33,6 +33,9 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.rental.app.data.remote.ConnectivityResult
+import com.rental.app.data.remote.SupabaseConfig
+import com.rental.app.data.remote.SupabaseConnectivityChecker
 import com.rental.app.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.providers.Email
@@ -49,9 +52,17 @@ internal fun AuthGate() {
     var authenticated by remember { mutableStateOf(false) }
     var configurationError by remember { mutableStateOf<String?>(null) }
     var retryAttempt by remember { mutableStateOf(0) }
+    var connectivityRetry by remember { mutableStateOf(0) }
+    var connectivityResult by remember { mutableStateOf<ConnectivityResult?>(null) }
     val parentViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val sessionViewModelStoreOwner = remember(parentViewModelStoreOwner) {
         SessionScopedViewModelStoreOwner(parentViewModelStoreOwner)
+    }
+
+    LaunchedEffect(client, connectivityRetry) {
+        if (client != null) {
+            connectivityResult = SupabaseConnectivityChecker().check(SupabaseConfig.fromBuildConfig())
+        }
     }
 
     LaunchedEffect(retryAttempt) {
@@ -136,13 +147,15 @@ internal fun AuthGate() {
         else -> AuthScreen(
             configurationError = configurationError,
             client = client,
-            onRetry = { retryAttempt++ }
+            onRetry = { retryAttempt++ },
+            connectivityResult = connectivityResult,
+            onRetryConnectivity = { connectivityRetry++ }
         )
     }
 }
 
 @Composable
-private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onRetry: () -> Unit) {
+private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onRetry: () -> Unit, connectivityResult: ConnectivityResult?, onRetryConnectivity: () -> Unit) {
     var isSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -186,6 +199,22 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onR
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy
             )
+            val connectivityMessage = when (connectivityResult) {
+                ConnectivityResult.Connected -> null
+                ConnectivityResult.NotConfigured -> "Backend configuration is missing or invalid."
+                ConnectivityResult.InvalidConfiguration -> "The backend rejected its public key. Please contact support."
+                ConnectivityResult.TimedOut -> "The connection check timed out."
+                ConnectivityResult.NetworkUnavailable -> "No connection to the service. Check your internet connection."
+                ConnectivityResult.ServiceUnavailable -> "The service is temporarily unavailable."
+                null -> null
+            }
+            if (connectivityMessage != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(connectivityMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onRetryConnectivity, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Check connection again")
+                }
+            }
             if (message != null) {
                 Spacer(Modifier.height(12.dp))
                 Text(message!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
