@@ -50,6 +50,9 @@ import com.rental.app.features.properties.PropertyViewModel
 import com.rental.app.data.model.PropertyExpenseDto
 import com.rental.app.data.repository.SupabasePropertyExpenseRepository
 import com.rental.app.features.expenses.PropertyExpenseViewModel
+import com.rental.app.data.model.UtilityMeterDto
+import com.rental.app.data.repository.SupabaseUtilityRepository
+import com.rental.app.features.utilities.UtilityViewModel
 import io.github.jan.supabase.auth.auth
 
 @Composable
@@ -87,6 +90,16 @@ internal fun PropertiesRoute(
         }
     })
     val expenseState by expenseVm.state.collectAsState()
+    val utilityVm: UtilityViewModel = viewModel(factory = remember(client) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                UtilityViewModel(SupabaseUtilityRepository(client)) as T
+        }
+    })
+    val utilityState by utilityVm.state.collectAsState()
+    var addingMeter by rememberSaveable { mutableStateOf(false) }
+    var readingMeter by remember { mutableStateOf<UtilityMeterDto?>(null) }
     var addingExpense by rememberSaveable { mutableStateOf(false) }
     var editingExpense by remember { mutableStateOf<PropertyExpenseDto?>(null) }
     var deletingExpense by remember { mutableStateOf<PropertyExpenseDto?>(null) }
@@ -108,7 +121,7 @@ internal fun PropertiesRoute(
     LaunchedEffect(selectedProperty?.id) {
         selectedProperty?.id?.let { id ->
             vm.loadRooms(id)
-            client.auth.currentUserOrNull()?.id?.let { expenseVm.load(id, it) }
+            client.auth.currentUserOrNull()?.id?.let { owner -> expenseVm.load(id, owner); utilityVm.load(id, owner) }
         }
     }
 
@@ -186,6 +199,40 @@ internal fun PropertiesRoute(
                     }
                 }
                 expenseState.message?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Utilities", style = MaterialTheme.typography.titleLarge)
+                            Text("Electricity and water meter readings", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick = { addingMeter = true }) { Icon(Icons.Default.Add, null); Text(" Add meter") }
+                    }
+                }
+                if (utilityState.loading && utilityState.meters.isEmpty()) item { CircularProgressIndicator() }
+                if (!utilityState.loading && utilityState.meters.isEmpty() && utilityState.error == null) item { Text("No utility meters added for this property.") }
+                items(utilityState.meters, key = { it.id ?: it.meterName }) { meter ->
+                    val readings = utilityState.readingsByMeter[meter.id].orEmpty()
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(meter.meterName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(meter.utilityType.replaceFirstChar { it.uppercase() } + " · ₹" + meter.ratePerUnit + " / " + meter.unitLabel)
+                            readings.firstOrNull()?.let { latest ->
+                                Text("Latest: ${latest.currentReading} · ${latest.readingDate} · ${latest.unitsConsumed ?: 0.0} units · ₹${"%.2f".format(latest.totalCharge ?: 0.0)}")
+                            } ?: Text("No readings recorded yet.")
+                            TextButton(onClick = { readingMeter = meter }) { Text("Add reading") }
+                            readings.drop(1).take(3).forEach { row ->
+                                Text("${row.readingDate}: ${row.unitsConsumed ?: 0.0} units · ₹${"%.2f".format(row.totalCharge ?: 0.0)}", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+                utilityState.error?.let { error ->
+                    item {
+                        Text(error, color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { client.auth.currentUserOrNull()?.id?.let { utilityVm.load(property.id, it) } }) { Text("Retry") }
+                    }
+                }
+                utilityState.message?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
                 state.errorMessage?.let {
                     item {
                         Text(it, color = MaterialTheme.colorScheme.error)
@@ -277,6 +324,25 @@ internal fun PropertiesRoute(
         )
     }
 
+
+    if (addingMeter) UtilityMeterDialog(
+        saving = utilityState.saving,
+        onDismiss = { addingMeter = false },
+        onSave = { type, name, rate -> utilityVm.addMeter(type, name, rate); addingMeter = false }
+    )
+    readingMeter?.let { meter ->
+        UtilityReadingDialog(
+            meter = meter,
+            latest = utilityState.readingsByMeter[meter.id].orEmpty().firstOrNull(),
+            saving = utilityState.saving,
+            onDismiss = { readingMeter = null },
+            onSave = { previous, current, date, notes ->
+                utilityVm.addReading(meter, previous, current, date, notes)
+                readingMeter = null
+            }
+        )
+    }
+
     if (addingProperty) PropertyFormDialog(
         title = "Add property",
         saving = state.isSaving,
@@ -317,6 +383,56 @@ internal fun PropertiesRoute(
     }
 }
 
+
+
+@Composable
+private fun UtilityMeterDialog(saving: Boolean, onDismiss: () -> Unit, onSave: (String, String, String) -> Unit) {
+    var type by rememberSaveable { mutableStateOf("electricity") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var rate by rememberSaveable { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add utility meter") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            androidx.compose.foundation.layout.Box {
+                TextButton(onClick = { expanded = true }) { Text("Utility: " + type.replaceFirstChar { it.uppercase() }) }
+                androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    listOf("electricity", "water").forEach { value ->
+                        androidx.compose.material3.DropdownMenuItem(text = { Text(value.replaceFirstChar { it.uppercase() }) }, onClick = { type = value; expanded = false })
+                    }
+                }
+            }
+            OutlinedTextField(name, { name = it }, label = { Text("Meter name") }, singleLine = true)
+            OutlinedTextField(rate, { rate = it }, label = { Text("Rate per unit (₹)") }, singleLine = true)
+        }
+    }, confirmButton = { TextButton(enabled = !saving, onClick = { onSave(type, name, rate) }) { Text(if (saving) "Saving…" else "Save") } },
+        dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } })
+}
+
+@Composable
+private fun UtilityReadingDialog(
+    meter: UtilityMeterDto,
+    latest: com.rental.app.data.model.UtilityReadingDto?,
+    saving: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String, String?) -> Unit
+) {
+    var previous by rememberSaveable(meter.id) { mutableStateOf(latest?.currentReading?.toString() ?: "0") }
+    var current by rememberSaveable(meter.id) { mutableStateOf("") }
+    var date by rememberSaveable(meter.id) { mutableStateOf(java.time.LocalDate.now().toString()) }
+    var notes by rememberSaveable(meter.id) { mutableStateOf("") }
+    val units = (current.toDoubleOrNull() ?: 0.0) - (previous.toDoubleOrNull() ?: 0.0)
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add ${meter.utilityType} reading") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(previous, { previous = it }, label = { Text("Previous reading") }, singleLine = true)
+            OutlinedTextField(current, { current = it }, label = { Text("Current reading") }, singleLine = true)
+            Text("Consumption: ${if (units >= 0) units else 0.0} ${meter.unitLabel}")
+            Text("Estimated charge: ₹${"%.2f".format((if (units >= 0) units else 0.0) * meter.ratePerUnit)}")
+            OutlinedTextField(date, { date = it }, label = { Text("Reading date (YYYY-MM-DD)") }, singleLine = true)
+            OutlinedTextField(notes, { notes = it }, label = { Text("Notes (optional)") }, minLines = 2)
+        }
+    }, confirmButton = { TextButton(enabled = !saving, onClick = { onSave(previous, current, date, notes) }) { Text("Save reading") } },
+        dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } })
+}
 
 @Composable
 private fun PropertyExpenseDialog(
