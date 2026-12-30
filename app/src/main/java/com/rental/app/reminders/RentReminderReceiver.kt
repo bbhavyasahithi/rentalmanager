@@ -21,7 +21,7 @@ class RentReminderReceiver : BroadcastReceiver() {
         }
         val title = intent.getStringExtra("title") ?: "Rent reminder"
         val message = intent.getStringExtra("message") ?: "A rent payment needs your attention."
-        val id = intent.getStringExtra("record_id")?.hashCode() ?: System.currentTimeMillis().toInt()
+        val recordId = intent.getStringExtra("record_id")
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(title)
@@ -29,7 +29,8 @@ class RentReminderReceiver : BroadcastReceiver() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setAutoCancel(true)
             .build()
-        NotificationManagerCompat.from(context).notify(id, notification)
+        val notificationId = if (recordId == null) System.currentTimeMillis().toInt() else 0
+        NotificationManagerCompat.from(context).notify(recordId?.let { "rent-reminder:$it" }, notificationId, notification)
     }
 
     companion object { private const val CHANNEL_ID = "rent_reminders" }
