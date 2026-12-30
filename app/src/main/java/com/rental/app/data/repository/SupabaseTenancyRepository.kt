@@ -58,7 +58,18 @@ class SupabaseTenancyRepository(
                     filter { eq("id", requestId) }
                 }.decodeList<TenancyDto>().singleOrNull()
             }.getOrNull()
-            existing ?: throw failure
+            if (existing != null) {
+                require(
+                    existing.landlordId == tenancy.landlordId &&
+                        existing.tenantId == tenancy.tenantId &&
+                        existing.propertyId == tenancy.propertyId &&
+                        existing.roomId == tenancy.roomId &&
+                        existing.startDate == tenancy.startDate &&
+                        existing.endDate == tenancy.endDate &&
+                        existing.monthlyRent.compareTo(tenancy.monthlyRent) == 0
+                ) { "Create request ID was already used for a different tenancy payload." }
+                existing
+            } else throw failure
         }
     }
 
