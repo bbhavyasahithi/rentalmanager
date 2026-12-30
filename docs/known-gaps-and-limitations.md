@@ -8,7 +8,7 @@
 5. Payment concurrency hardening has a manual two-session test guide, but real concurrent database execution remains pending.
 
 ## Feature gaps
-6. Security-deposit database ledger and RPC are implemented in migration 0007, with pgTAP coverage authored; the Android UI and end-to-end deposit workflow are not yet implemented.
+6. Security-deposit database ledger/RPC and tenancy-screen UI are implemented; pgTAP and Android validator tests are authored but not yet confirmed passing.
 7. Deposit balance is not yet shown in tenant/tenancy screens or dashboard.
 8. Property expense tracking and income-versus-expense reporting are not implemented.
 9. Electricity meter readings, water charges, and other utility billing are not implemented.
