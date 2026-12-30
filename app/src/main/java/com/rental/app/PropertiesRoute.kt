@@ -645,7 +645,7 @@ private fun PropertyDocumentsSection(client: io.github.jan.supabase.SupabaseClie
                         if (cursor.moveToFirst()) cursor.getString(0) else null
                     } ?: "rental-document"
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: error("Unable to read selected file.")
+                        ?: throw IllegalStateException("Unable to read selected file.")
                     val saved = repository.upload(propertyId, name, mime, bytes)
                     documents = documents + saved
                 } catch (failure: Throwable) {
