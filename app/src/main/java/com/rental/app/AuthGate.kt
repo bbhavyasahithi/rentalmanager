@@ -268,7 +268,11 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onR
             }
             if (client == null && configurationError != null) {
                 Text(
-                    "Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to local.properties, then rebuild.",
+                    if (BuildConfig.DEBUG) {
+                        "Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to local.properties, then rebuild."
+                    } else {
+                        "The service is temporarily unavailable. Please try again later."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
