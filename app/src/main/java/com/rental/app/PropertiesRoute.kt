@@ -726,6 +726,7 @@ private fun PropertyDocumentsSection(client: io.github.jan.supabase.SupabaseClie
 }
 
 
+@Composable
 private fun PropertiesRouteWithOverride(
     modifier: Modifier,
     vm: PropertyViewModel
@@ -850,7 +851,7 @@ private fun PropertiesRouteWithOverride(
         title = "Add room",
         saving = state.isSaving,
         onDismiss = { addingRoom = false },
-        onSave = { number, floor -> propertyIdOrNull(selectedProperty)?.let { vm.addRoom(it, number, floor) } }
+        onSave = { number, floor -> selectedProperty?.id?.let { vm.addRoom(it, number, floor) } }
     )
     editingRoom?.let { room ->
         RoomFormDialog(
