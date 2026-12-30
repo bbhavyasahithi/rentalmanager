@@ -422,13 +422,13 @@ class RentViewModelTest {
             override suspend fun recordPayment(rentRecordId: String, amount: Double, paymentDate: String, idempotencyKey: String, method: String?, reference: String?) = error("Not used")
             override suspend fun reversePayment(paymentId: String, reason: String): PaymentReversalDto = error("Not used")
         }
-        val savedValues = mutableMapOf<String, Any?>()
-        val viewModel = RentViewModel(repository, SavedStateHandle(savedValues))
+        val handle = SavedStateHandle()
+        val viewModel = RentViewModel(repository, handle)
 
         assertEquals("", viewModel.reversalRequestReason("payment-1", "   "))
-        assertEquals(emptyMap<String, Any?>(), savedValues)
+        assertEquals(null, handle.get<String>("pending_reversal_reason_payment-1"))
         assertEquals("Incorrect entry", viewModel.reversalRequestReason("payment-1", " Incorrect entry "))
-        assertEquals("Incorrect entry", savedValues["pending_reversal_reason_payment-1"])
+        assertEquals("Incorrect entry", handle.get<String>("pending_reversal_reason_payment-1"))
     }
 
     @Test
