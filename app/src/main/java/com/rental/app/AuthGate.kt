@@ -38,6 +38,8 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.providers.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 internal fun AuthGate() {
@@ -46,12 +48,15 @@ internal fun AuthGate() {
     var initializing by remember { mutableStateOf(true) }
     var authenticated by remember { mutableStateOf(false) }
     var configurationError by remember { mutableStateOf<String?>(null) }
+    var retryAttempt by remember { mutableStateOf(0) }
     val parentViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val sessionViewModelStoreOwner = remember(parentViewModelStoreOwner) {
         SessionScopedViewModelStoreOwner(parentViewModelStoreOwner)
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(retryAttempt) {
+        initializing = true
+        configurationError = null
         val result = SupabaseClientProvider.get()
         val configuredClient = result.getOrElse {
             configurationError = it.message ?: "Backend configuration is missing."
@@ -59,6 +64,23 @@ internal fun AuthGate() {
             return@LaunchedEffect
         }
         client = configuredClient
+        val initialStatus = withTimeoutOrNull(SESSION_RESTORE_TIMEOUT_MS) {
+            configuredClient.auth.sessionStatus.first { it != SessionStatus.LoadingFromStorage }
+        }
+        if (initialStatus == null) {
+            sessionViewModelStoreOwner.clear()
+            authenticated = false
+            initializing = false
+            configurationError = "Your saved session is taking too long to load. Check your connection and try again."
+        } else {
+            applySessionStatus(
+                initialStatus,
+                sessionViewModelStoreOwner,
+                onAuthenticated = { authenticated = it },
+                onInitializing = { initializing = it },
+                onError = { configurationError = it }
+            )
+        }
         configuredClient.auth.sessionStatus.collect { status ->
             when (status) {
                 SessionStatus.LoadingFromStorage -> initializing = true
@@ -113,13 +135,14 @@ internal fun AuthGate() {
         }
         else -> AuthScreen(
             configurationError = configurationError,
-            client = client
+            client = client,
+            onRetry = { retryAttempt++ }
         )
     }
 }
 
 @Composable
-private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
+private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onRetry: () -> Unit) {
     var isSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -208,6 +231,11 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
             ) {
                 Text(if (isSignUp) "Already have an account? Sign in" else "New to RentalManager? Create an account")
             }
+            if (client != null && configurationError != null) {
+                TextButton(onClick = onRetry, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Try again")
+                }
+            }
             if (client == null && configurationError != null) {
                 Text(
                     "Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to local.properties, then rebuild.",
@@ -242,5 +270,37 @@ private class SessionScopedViewModelStoreOwner(
 
     fun clear() {
         viewModelStore.clear()
+    }
+}
+
+
+private const val SESSION_RESTORE_TIMEOUT_MS = 10_000L
+
+private fun applySessionStatus(
+    status: SessionStatus,
+    sessionViewModelStoreOwner: SessionScopedViewModelStoreOwner,
+    onAuthenticated: (Boolean) -> Unit,
+    onInitializing: (Boolean) -> Unit,
+    onError: (String?) -> Unit
+) {
+    when (status) {
+        SessionStatus.LoadingFromStorage -> onInitializing(true)
+        SessionStatus.NetworkError -> {
+            sessionViewModelStoreOwner.clear()
+            onAuthenticated(false)
+            onInitializing(false)
+            onError("We couldn't check your saved session. Check your internet connection and try again.")
+        }
+        SessionStatus.NotAuthenticated -> {
+            sessionViewModelStoreOwner.clear()
+            onAuthenticated(false)
+            onInitializing(false)
+            onError(null)
+        }
+        is SessionStatus.Authenticated -> {
+            onAuthenticated(true)
+            onInitializing(false)
+            onError(null)
+        }
     }
 }
