@@ -53,6 +53,11 @@ class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRep
         )
         return client.from("utility_readings").insert(payload) { select() }.decodeSingle()
     }
+    override suspend fun getCharges(): List<UtilityChargeDto> {
+        ownerId()
+        return client.from("utility_charges").select().decodeList()
+    }
+
     override suspend fun getTenancies(propertyId: String): List<TenancyDto> {
         ownerId()
         return client.from("tenancies").select { filter { eq("property_id", propertyId) } }.decodeList()
