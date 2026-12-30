@@ -12,6 +12,7 @@ interface UtilityRepository {
     suspend fun addMeter(meter: UtilityMeterDto): UtilityMeterDto
     suspend fun updateMeter(meter: UtilityMeterDto): UtilityMeterDto
     suspend fun addReading(reading: UtilityReadingDto): UtilityReadingDto
+    suspend fun getCharges(): List<UtilityChargeDto>
     suspend fun getTenancies(propertyId: String): List<TenancyDto>
     suspend fun getTenants(): List<TenantDto>
     suspend fun billReading(readingId: String, tenancyId: String, billingMonth: String): UtilityChargeDto
