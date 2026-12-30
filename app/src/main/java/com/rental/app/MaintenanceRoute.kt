@@ -26,6 +26,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -81,6 +82,9 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
     var roomMenu by remember { mutableStateOf(false) }
     var selectedRoomId by rememberSaveable { mutableStateOf<String?>(null) }
     var loadingProperties by remember { mutableStateOf(true) }
+    var propertyLoadError by remember { mutableStateOf<String?>(null) }
+    var roomLoadError by remember { mutableStateOf<String?>(null) }
+    var propertyRetry by remember { mutableStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingStatus by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
     var deleting by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
@@ -93,12 +97,18 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
     var completedDate by rememberSaveable { mutableStateOf("") }
     var resolutionNotes by rememberSaveable { mutableStateOf("") }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(propertyRetry) {
+        loadingProperties = true
+        propertyLoadError = null
         try {
             properties = SupabasePropertyRepository(client).getProperties()
             selectedPropertyId = properties.firstOrNull()?.id
-        } catch (_: Throwable) {
-            // The maintenance repository state displays its own request errors.
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            properties = emptyList()
+            propertyLoadError = failure.message?.takeIf { it.isNotBlank() }
+                ?: "Couldn't load your properties. Check your connection and try again."
         } finally {
             loadingProperties = false
         }
@@ -106,9 +116,16 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
     LaunchedEffect(selectedPropertyId) {
         selectedRoomId = null
         rooms = emptyList()
+        roomLoadError = null
         selectedPropertyId?.let { id ->
-            runCatching { SupabasePropertyRepository(client).getRooms(id) }
-                .onSuccess { rooms = it }
+            try {
+                rooms = SupabasePropertyRepository(client).getRooms(id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                roomLoadError = failure.message?.takeIf { it.isNotBlank() }
+                    ?: "Couldn't load rooms for this property."
+            }
         }
         vm.loadRequests(selectedPropertyId)
     }
@@ -130,8 +147,19 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
         Text("Maintenance", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("Track repairs and property issues.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(12.dp))
-        TextButton(onClick = { propertyMenu = true }) {
+        TextButton(onClick = { propertyMenu = true }, enabled = properties.isNotEmpty()) {
             Text(properties.firstOrNull { it.id == selectedPropertyId }?.name ?: if (loadingProperties) "Loading properties…" else "Select property")
+        }
+        if (loadingProperties) CircularProgressIndicator()
+        propertyLoadError?.let { message ->
+            Text(message, color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { propertyRetry++ }) { Text("Retry property loading") }
+        }
+        roomLoadError?.let { message ->
+            Text(message, color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { selectedPropertyId = null; selectedPropertyId = properties.firstOrNull()?.id }) {
+                Text("Reload rooms")
+            }
         }
         DropdownMenu(expanded = propertyMenu, onDismissRequest = { propertyMenu = false }) {
             properties.forEach { property ->
