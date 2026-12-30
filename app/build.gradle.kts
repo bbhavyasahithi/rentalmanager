@@ -87,6 +87,14 @@ kotlin {
     jvmToolchain(17)
 }
 
+// Keep lifecycle artifacts aligned with the compileSdk 36 / AGP 8.13 toolchain.
+configurations.configureEach {
+    resolutionStrategy.force(
+        "androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0",
+        "androidx.lifecycle:lifecycle-runtime-compose:2.10.0"
+    )
+}
+
 dependencies {
     // Keep Compose on a release line supported by AGP 8.13 / compileSdk 36.
     implementation(platform("androidx.compose:compose-bom:2025.12.00"))
