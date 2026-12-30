@@ -355,7 +355,9 @@ internal fun PropertiesRoute(
         UtilityBillingDialog(
             reading = reading,
             tenancies = utilityState.tenancies.filter { tenancy ->
-                tenancy.startDate <= reading.readingDate && (tenancy.endDate == null || tenancy.endDate >= reading.readingDate)
+                tenancy.startDate <= reading.readingDate &&
+                    (tenancy.endDate == null || tenancy.endDate >= reading.readingDate) &&
+                    (readingMeter?.roomId == null || tenancy.roomId == readingMeter?.roomId)
             },
             tenants = utilityState.tenants,
             saving = utilityState.saving,
