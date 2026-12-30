@@ -100,6 +100,7 @@ internal fun PropertiesRoute(
     val utilityState by utilityVm.state.collectAsState()
     var addingMeter by rememberSaveable { mutableStateOf(false) }
     var readingMeter by remember { mutableStateOf<UtilityMeterDto?>(null) }
+    var billingReading by remember { mutableStateOf<com.rental.app.data.model.UtilityReadingDto?>(null) }
     var addingExpense by rememberSaveable { mutableStateOf(false) }
     var editingExpense by remember { mutableStateOf<PropertyExpenseDto?>(null) }
     var deletingExpense by remember { mutableStateOf<PropertyExpenseDto?>(null) }
@@ -220,8 +221,14 @@ internal fun PropertiesRoute(
                                 Text("Latest: ${latest.currentReading} · ${latest.readingDate} · ${latest.unitsConsumed ?: 0.0} units · ₹${"%.2f".format(latest.totalCharge ?: 0.0)}")
                             } ?: Text("No readings recorded yet.")
                             TextButton(onClick = { readingMeter = meter }) { Text("Add reading") }
-                            readings.drop(1).take(3).forEach { row ->
-                                Text("${row.readingDate}: ${row.unitsConsumed ?: 0.0} units · ₹${"%.2f".format(row.totalCharge ?: 0.0)}", style = MaterialTheme.typography.bodySmall)
+                            readings.forEach { row ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text("${row.readingDate}: ${row.unitsConsumed ?: 0.0} units · ₹${"%.2f".format(row.totalCharge ?: 0.0)}", style = MaterialTheme.typography.bodySmall)
+                                        if (row.id in utilityState.billedReadingIds) Text("Added to rent", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    if (row.id !in utilityState.billedReadingIds) TextButton(onClick = { billingReading = row }) { Text("Bill tenant") }
+                                }
                             }
                         }
                     }
@@ -343,6 +350,20 @@ internal fun PropertiesRoute(
         )
     }
 
+
+    billingReading?.let { reading ->
+        UtilityBillingDialog(
+            reading = reading,
+            tenancies = utilityState.tenancies.filter { tenancy ->
+                tenancy.startDate <= reading.readingDate && (tenancy.endDate == null || tenancy.endDate >= reading.readingDate)
+            },
+            tenants = utilityState.tenants,
+            saving = utilityState.saving,
+            onDismiss = { billingReading = null },
+            onBill = { tenancyId -> utilityVm.billReading(reading, tenancyId); billingReading = null }
+        )
+    }
+
     if (addingProperty) PropertyFormDialog(
         title = "Add property",
         saving = state.isSaving,
@@ -384,6 +405,46 @@ internal fun PropertiesRoute(
 }
 
 
+
+
+@Composable
+private fun UtilityBillingDialog(
+    reading: com.rental.app.data.model.UtilityReadingDto,
+    tenancies: List<com.rental.app.data.model.TenancyDto>,
+    tenants: List<com.rental.app.data.model.TenantDto>,
+    saving: Boolean,
+    onDismiss: () -> Unit,
+    onBill: (String) -> Unit
+) {
+    var selected by rememberSaveable(reading.id) { mutableStateOf(tenancies.firstOrNull()?.id.orEmpty()) }
+    var expanded by remember { mutableStateOf(false) }
+    val names = tenants.associateBy { it.id }
+    val chosen = tenancies.firstOrNull { it.id == selected }
+    AlertDialog(onDismissRequest = onDismiss, title = { Text("Add utility charge to rent") }, text = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Reading charge: ₹${"%.2f".format(reading.totalCharge ?: 0.0)}")
+            if (tenancies.isEmpty()) Text("No active tenancy matches this meter and reading date.")
+            else {
+                androidx.compose.foundation.layout.Box {
+                    TextButton(onClick = { expanded = true }) { Text(names[chosen?.tenantId]?.fullName ?: "Select tenant") }
+                    androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        tenancies.forEach { tenancy ->
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text(names[tenancy.tenantId]?.fullName ?: "Tenant") },
+                                onClick = { selected = tenancy.id.orEmpty(); expanded = false }
+                            )
+                        }
+                    }
+                }
+                Text("The charge will be added to this tenant's rent for ${reading.readingDate.take(7)}.")
+            }
+        }
+    }, confirmButton = {
+        TextButton(enabled = !saving && selected.isNotBlank() && tenancies.isNotEmpty(), onClick = { onBill(selected) }) {
+            Text(if (saving) "Adding…" else "Add to rent")
+        }
+    }, dismissButton = { TextButton(enabled = !saving, onClick = onDismiss) { Text("Cancel") } })
+}
 
 @Composable
 private fun UtilityMeterDialog(saving: Boolean, onDismiss: () -> Unit, onSave: (String, String, String) -> Unit) {
