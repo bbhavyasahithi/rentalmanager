@@ -85,6 +85,7 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
     var propertyLoadError by remember { mutableStateOf<String?>(null) }
     var roomLoadError by remember { mutableStateOf<String?>(null) }
     var propertyRetry by remember { mutableStateOf(0) }
+    var roomRetry by remember { mutableStateOf(0) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editingStatus by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
     var deleting by remember { mutableStateOf<MaintenanceRequestDto?>(null) }
@@ -113,7 +114,7 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
             loadingProperties = false
         }
     }
-    LaunchedEffect(selectedPropertyId) {
+    LaunchedEffect(selectedPropertyId, roomRetry) {
         selectedRoomId = null
         rooms = emptyList()
         roomLoadError = null
@@ -157,7 +158,7 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
         }
         roomLoadError?.let { message ->
             Text(message, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { selectedPropertyId = null; selectedPropertyId = properties.firstOrNull()?.id }) {
+            TextButton(onClick = { roomRetry++ }) {
                 Text("Reload rooms")
             }
         }
