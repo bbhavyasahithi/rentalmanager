@@ -2,6 +2,7 @@ package com.rental.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -103,6 +104,24 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
     var dashboardRentMonth by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardTenantName by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentLocation by rememberSaveable { mutableStateOf<String?>(null) }
+
+    BackHandler(enabled = selectedTab != 0) {
+        if (selectedTab == 4 && dashboardRentRecordId != null) {
+            dashboardRefreshVersion += 1
+            dashboardRentRecordId = null
+            dashboardRentTenancyId = null
+            dashboardRentTenantId = null
+            dashboardRentMonth = null
+            dashboardTenantName = null
+            dashboardRentLocation = null
+        }
+        if (selectedTab == 2 && openedTenantFromDashboard) {
+            dashboardRefreshVersion += 1
+            openedTenantFromDashboard = false
+            selectedTenantTargetId = null
+        }
+        selectedTab = 0
+    }
 
     Scaffold(
         topBar = {
