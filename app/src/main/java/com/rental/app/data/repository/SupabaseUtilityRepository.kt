@@ -1,0 +1,40 @@
+package com.rental.app.data.repository
+
+import com.rental.app.data.model.UtilityMeterDto
+import com.rental.app.data.model.UtilityReadingDto
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.filter.eq
+
+class SupabaseUtilityRepository(private val client: SupabaseClient) : UtilityRepository {
+    private fun ownerId() = client.auth.currentUserOrNull()?.id
+        ?: throw IllegalStateException("Your session has expired. Please sign in again.")
+
+    override suspend fun getMeters(propertyId: String): List<UtilityMeterDto> {
+        ownerId()
+        return client.from("utility_meters").select { filter { eq("property_id", propertyId) } }.decodeList()
+    }
+
+    override suspend fun getReadings(meterId: String): List<UtilityReadingDto> {
+        ownerId()
+        return client.from("utility_readings").select { filter { eq("meter_id", meterId) } }.decodeList()
+            .sortedByDescending { it.readingDate }
+    }
+
+    override suspend fun addMeter(meter: UtilityMeterDto): UtilityMeterDto {
+        require(meter.landlordId == ownerId())
+        return client.from("utility_meters").insert(meter.copy(id = null)) { select() }.decodeSingle()
+    }
+
+    override suspend fun updateMeter(meter: UtilityMeterDto): UtilityMeterDto {
+        require(meter.landlordId == ownerId())
+        val id = requireNotNull(meter.id)
+        return client.from("utility_meters").update(meter) { select(); filter { eq("id", id) } }.decodeSingle()
+    }
+
+    override suspend fun addReading(reading: UtilityReadingDto): UtilityReadingDto {
+        require(reading.landlordId == ownerId())
+        return client.from("utility_readings").insert(reading.copy(id = null, unitsConsumed = null, totalCharge = null)) { select() }.decodeSingle()
+    }
+}
