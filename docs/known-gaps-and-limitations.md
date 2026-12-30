@@ -1,16 +1,25 @@
 # Known Gaps and Limitations
 
-1. The component board HTML/CSS source has not passed a browser-render gate; no screenshot or render pass is claimed.
-2. Native Compose components have not been compiled or rendered.
-3. Compose BOM, Material 3 dependency versions, and Android SDK targets remain to be pinned.
-4. Acceptance criteria and requirement traceability need final normalization.
-5. Full app screens and an end-to-end prototype are not included in this design iteration.
-6. Some property and tenant form fields require final product approval.
-7. Billing cycle, due date, proration, and rent-generation rules require implementation against the latest product decisions.
-8. Payment correction and reversal rules require implementation and testing.
-9. No fresh landlord interviews or contextual observations are claimed.
-10. No verified current competitor walkthrough is included.
-11. The design specimen board does not connect to Supabase, authenticate users, persist records, enforce RLS, or generate production rent.
-12. No Android implementation exists in this source package to compare against the design.
+## Verification gaps
+1. Android source and Compose routes exist, but a successful Gradle build and device/emulator run have not been recorded.
+2. Kotlin unit and instrumentation tests are present but have not been confirmed as passing.
+3. Supabase migrations and pgTAP tests exist but have not been executed against a local or hosted database.
+4. Authentication/session restoration, token refresh, logout, and cross-landlord RLS isolation require end-to-end verification.
+5. Payment concurrency hardening has a manual two-session test guide, but real concurrent database execution remains pending.
 
-This repository currently contains planning and design handoff material. It is not a completed or buildable Android app.
+## Feature gaps
+6. Security-deposit database ledger and RPC are implemented in migration 0007, with pgTAP coverage authored; the Android UI and end-to-end deposit workflow are not yet implemented.
+7. Deposit balance is not yet shown in tenant/tenancy screens or dashboard.
+8. Property expense tracking and income-versus-expense reporting are not implemented.
+9. Electricity meter readings, water charges, and other utility billing are not implemented.
+10. Payment/deposit receipts, PDF generation, and WhatsApp sharing are not implemented.
+11. Reports and CSV/Excel export are not implemented.
+12. Rent reminders and notifications are not implemented.
+13. Agreement/document storage and maintenance request tracking are not implemented.
+
+## Product and design gaps
+14. Product requirements remain a provisional research draft and need landlord validation.
+15. Design specimen board is not connected to live app data and has not passed a browser-render verification gate.
+16. Final acceptance criteria and requirement traceability need continued normalization.
+
+This repository contains a substantial Android and backend implementation, but it is not yet a verified release-ready application. Do not describe unexecuted tests, unapplied migrations, or unbuilt APKs as successful.
