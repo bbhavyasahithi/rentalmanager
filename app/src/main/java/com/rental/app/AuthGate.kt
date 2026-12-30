@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -168,6 +170,33 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onR
     val scope = rememberCoroutineScope()
     val validEmail = AuthInputValidator.isValidEmail(email)
     val validPassword = AuthInputValidator.isValidPassword(password)
+    val submitAuth: () -> Unit = {
+        val activeClient = client
+        if (activeClient != null && !busy && validEmail && validPassword) {
+            scope.launch {
+                busy = true
+                message = null
+                try {
+                    if (isSignUp) {
+                        activeClient.auth.signUpWith(Email) {
+                            this.email = email.trim()
+                            this.password = password
+                        }
+                        message = "Account request submitted. If email confirmation is enabled, check your inbox to verify your address."
+                    } else {
+                        activeClient.auth.signInWith(Email) {
+                            this.email = email.trim()
+                            this.password = password
+                        }
+                    }
+                } catch (failure: Exception) {
+                    message = AuthErrorMessage.forFailure(failure, signingUp = isSignUp)
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -188,7 +217,11 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onR
                 onValueChange = { email = it; message = null },
                 label = { Text("Email address") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                isError = email.isNotBlank() && !validEmail,
+                supportingText = {
+                    if (email.isNotBlank() && !validEmail) Text("Enter a valid email address.")
+                },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy
             )
@@ -199,7 +232,12 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onR
                 label = { Text("Password (at least 8 characters)") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submitAuth() }),
+                isError = password.isNotBlank() && !validPassword,
+                supportingText = {
+                    if (password.isNotBlank() && !validPassword) Text("Use at least 8 characters.")
+                },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy
             )
@@ -225,31 +263,7 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onR
             }
             Spacer(Modifier.height(20.dp))
             Button(
-                onClick = {
-                    val activeClient = client ?: return@Button
-                    scope.launch {
-                        busy = true
-                        message = null
-                        try {
-                            if (isSignUp) {
-                                activeClient.auth.signUpWith(Email) {
-                                    this.email = email.trim()
-                                    this.password = password
-                                }
-                                message = "Account request submitted. If email confirmation is enabled, check your inbox to verify your address."
-                            } else {
-                                activeClient.auth.signInWith(Email) {
-                                    this.email = email.trim()
-                                    this.password = password
-                                }
-                            }
-                        } catch (failure: Exception) {
-                            message = AuthErrorMessage.forFailure(failure, signingUp = isSignUp)
-                        } finally {
-                            busy = false
-                        }
-                    }
-                },
+                onClick = { submitAuth() },
                 enabled = client != null && !busy && validEmail && validPassword,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
