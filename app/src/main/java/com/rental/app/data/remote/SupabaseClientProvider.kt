@@ -4,6 +4,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.storage.Storage
 
 /**
  * Creates one process-wide client. Never put a service-role key in this class
@@ -33,6 +34,7 @@ object SupabaseClientProvider {
                         autoLoadFromStorage = true
                     }
                     install(Postgrest)
+                    install(Storage)
                 }.also { client = it }
             }
         }
