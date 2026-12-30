@@ -1,0 +1,530 @@
+# Complete Milestone UI/UX Audit: NestLedger
+
+Status: Phase 1 (functional audit against acceptance criteria) in progress.
+Design and aesthetics (Phase 2) are deferred until functional flows are complete.
+Source: branch `work/m1-foundation`, commit `be93c3449040b81ccaa6bf609a6d108c2a8736fc`.
+Acceptance criteria are taken from Linear (project P-SAH-1). Nothing in this document has been run on a device or in CI.
+
+## Method and limits
+
+- Each ticket is audited against its original acceptance criteria and its Given-When-Then (GWT) criteria.
+- Evidence types: `Code` (read in source), `Static` (grep/search), `Not verified` (needs build, device or CI).
+- Expert-team roles used for this pass, each applied in turn by the lead (not as independent subagents, and the plugin's script gates were not run): Android Compose QA, Security and config reviewer, Test designer, Product challenger.
+
+## Ticket order
+
+Phase 1 covers M1 in roadmap order: SAH-7, SAH-9, SAH-8, SAH-10, SAH-11, SAH-12, SAH-13, SAH-14, SAH-15.
+Done so far: SAH-7, SAH-9, SAH-8, SAH-10, SAH-11, SAH-12, SAH-13, SAH-14, SAH-15. M1 is complete on paper. Other tickets are pending.
+
+---
+
+## SAH-7: Bootstrap the Kotlin and Jetpack Compose Android app
+
+Linear: [STORY] Bootstrap the Kotlin and Jetpack Compose Android app. Status in Linear: Backlog.
+GWT criteria added to the ticket: GWT-SAH7-01 to GWT-SAH7-25.
+
+### Functional result
+
+| GWT | Scenario | Result | Evidence |
+|---|---|---|---|
+| 01 | Clean build with `gradle :app:assembleDebug` | Not verified | CI has never run for this SHA (README: "first CI build has not yet been verified") |
+| 02 | Documented command matches CI | Pass | README and `ci.yml` both use `gradle :app:assembleDebug` |
+| 03 | Build without Gradle installed | Gap | No `gradlew` or `gradle/wrapper` in repo; README says local CLI build needs an installed Gradle |
+| 04 | Build without Android SDK | Not verified | Expected to fail; message not checked |
+| 05 | Versions declared once | Partial | Compose BOM is in `app/build.gradle.kts`; no version catalog found |
+| 06 | CI runs tests and builds APK | Not verified | Workflow exists; no run recorded |
+| 07 | Cold launch, no session | Not verified | `AuthGate.kt` shows loading then sign-in; no device run |
+| 08 | Cold launch, valid session | Not verified | `AuthGate.kt` routes to app on `Authenticated` status |
+| 09 | Expired session | Not verified | `NotAuthenticated` path routes to sign-in in code |
+| 10 | Offline with saved session | Partial | Message exists in `AuthGate.kt`; no retry button, user must reopen app |
+| 11 | Missing config | Partial | Handled in `AuthGate.kt` line 48; message comes from exception text, which was not read in full |
+| 12 | Malformed config | Not verified | Depends on `SupabaseConfig` error text |
+| 13 | First Compose screen renders | Gap | `androidTest` has 2 property-flow tests only; no launch test |
+| 14 | Rotation during loading | Not verified | No device run |
+| 15 | Process death while signed in | Not verified | Relies on Supabase SDK session storage |
+| 16 | Back on sign-in screen | Not verified | No device run |
+| 17 | Session check times out | Gap | No timeout found; loading can spin indefinitely |
+| 18 | Errors reveal no secrets | Pass (static) | No `Log`, `println` in `app/src/main`; messages are fixed text except config exception |
+| 19 | No privileged key in repo | Pass (static) | Search found only the public-key comment in `SupabaseConfig.kt` and CI secret-file check |
+| 20 | `local.properties` ignored | Pass | `.gitignore` line 5 |
+| 21 | Release holds only public key | Not verified | No release artifact built |
+| 22 | Network off UI thread | Pass (code) | Checks run in `LaunchedEffect` coroutine; SDK calls are suspend functions |
+| 23 | Shared loading pattern | Partial | Only `AuthGate.kt` has the loading pattern |
+| 24 | Shared error pattern | Gap | Each screen writes its own red error text; retry exists on some screens only |
+| 25 | Placeholder pattern | Not applicable now | Placeholder screens were replaced by real screens in this branch |
+
+### Summary for SAH-7
+
+- Pass (static or code): 02, 18, 19, 20, 22
+- Partial: 05, 10, 11, 23
+- Gap: 03, 13, 17, 24
+- Not verified: 01, 04, 06, 07, 08, 09, 12, 14, 15, 16, 21
+- Not applicable: 25
+
+### Blocking issues for SAH-7
+
+1. No Gradle wrapper. Anyone who does not have Gradle 8.13 installed cannot build. Decision needed: add the wrapper, or accept the documented requirement.
+2. No launch UI test. The ticket says "renders without runtime crashes", and nothing currently proves that.
+3. No session-check timeout. A stalled network keeps the user on the loading screen forever.
+4. Shared error and loading components do not exist yet. This is a UI consistency gap, not a functional blocker.
+
+### Recommended changes (proposed, not applied)
+
+- Add `gradlew` and `gradle/wrapper` in the same commit as the build verification.
+- Add an instrumented test that launches `MainActivity` and asserts the sign-in or Home screen is shown.
+- Add a timeout to the session check, which routes to the recoverable error state with a retry action.
+
+---
+Not started. When Phase 1 is complete, the design audit will use an expert persona defined for NestLedger, then check layout, hierarchy, states, accessibility and visual consistency against NESTLEDGER_DESIGN_RULES.md. Current screens (from the branch source) are approximated in the board from this chat and are not device renders.
+
+
+## SAH-9: Configure the Supabase client for Android
+
+Linear: [STORY] Configure the Supabase client for Android. Status in Linear: Backlog.
+GWT criteria added to the ticket: GWT-SAH9-01 to GWT-SAH9-18.
+
+### Functional result
+
+| GWT | Scenario | Result | Evidence |
+|---|---|---|---|
+| 01 | `local.properties` configures build | Pass (code) | `build.gradle.kts` reads `local.properties` into `BuildConfig` |
+| 02 | Environment variables fallback | Pass (code) | `configValue()` falls back to `System.getenv` |
+| 03 | Missing URL | Pass (code) | `isConfigured` false; `get()` returns failure; message names setting, no value |
+| 04 | Missing key | Pass (code) | Same path as 03 |
+| 05 | Malformed URL | Pass (code, unit test) | `SupabaseConfigTest` rejects `not-a-url`; no request made |
+| 06 | Insecure remote HTTP | Pass (unit test) | `SupabaseConfigTest` rejects `http://rental-test.supabase.co` |
+| 07 | Local HTTP allowed in release | Gap | Accepted in every build type, including release |
+| 08 | Trailing slash | Pass (code) | `trimEnd('/')` in `SupabaseClientProvider` |
+| 09 | Service-role key pasted as publishable key | Gap | No check; build succeeds with any string |
+| 10 | One client per process | Pass (code) | `object` singleton with cached `client` |
+| 11 | Concurrent first request | Pass (code) | `synchronized` double-check block |
+| 12 | Retry after failed creation | Pass (code) | `client` stays null on failure, so next call retries |
+| 13 | Shared client across features | Pass (static) | All routes and `AuthGate` call `SupabaseClientProvider.get()` |
+| 14 | Only publishable key in packaged app | Pass (static) | No service-role string found; not verified in a built artifact |
+| 15 | Values never shown or logged | Pass (static) | No logging; config value never placed in messages |
+| 16 | End-user copy safe | Gap | Error text says "Add SUPABASE_URL ... to local.properties", a developer instruction shown to end users |
+| 17 | Setup doc | Pass | `docs/supabase-setup.md` section 2 lists both values and where to get them |
+| 18 | Connectivity check at startup | Gap | `SupabaseConnectivityChecker` is defined and tested, but nothing calls it; this belongs to SAH-10 |
+
+### Summary for SAH-9
+
+- Pass: 01, 02, 03, 04, 05, 06, 08, 10, 11, 12, 13, 14, 15, 17
+- Gap: 07, 09, 16, 18
+
+### Blocking issues for SAH-9
+
+None block the client from initialising in a configured debug build. The code path is in place.
+
+### Gaps to fix
+
+1. A service-role key can be pasted into the publishable key field without any warning (GWT-09). Add a build-time check that rejects keys with a service-role prefix or that decode to a `service_role` role.
+2. Local HTTP is accepted in release builds (GWT-07). Restrict it to the debug build type.
+3. The user-facing error tells end users to edit `local.properties` (GWT-16). Show a neutral message in release builds and keep the detailed message for debug.
+4. The connectivity checker exists but is never called (GWT-18). This is the main work for SAH-10.
+
+### Test coverage observed
+
+- `SupabaseConfigTest`: 4 tests (valid HTTPS, local HTTP, missing values, insecure or malformed URL).
+- `SupabaseConnectivityCheckerTest`: 1 test (missing config returns NotConfigured without a request).
+- No test confirms that the client provider returns the same instance on repeated calls (GWT-10) or handles concurrent calls (GWT-11).
+- No test confirms that a built artifact contains only the publishable key (GWT-14).
+
+### Not verified
+
+- A real client initialisation against a Supabase development project. The setup doc itself says live verification is still needed before M1 can be complete.
+- The release artifact contents.
+
+---
+
+## SAH-8: Establish the minimal app navigation shell
+
+Linear: [STORY] Establish the minimal app navigation shell. Status in Linear: Backlog.
+GWT criteria added to the ticket: GWT-SAH8-01 to GWT-SAH8-20.
+
+### Functional result
+
+| GWT | Scenario | Result | Evidence |
+|---|---|---|---|
+| 01 | No session opens sign-in | Pass (code) | `AuthGate` routes `NotAuthenticated` to `AuthScreen` |
+| 02 | Valid session opens shell on Home | Pass (code) | `selectedTab` starts at 0; Home is index 0 |
+| 03 | Session revoked while open | Pass (code) | `sessionStatus` flow switches the branch |
+| 04 | Five tabs switch | Pass (code) | `NavigationBar` over 5 `destinations`, `selected = selectedTab == index` |
+| 05 | Re-tap keeps state | Partial | Re-tap sets the same index; `rememberSaveable` keeps state, but dialogs are per-screen and not verified |
+| 06 | Dashboard opens rent record | Pass (code) | Drill-down sets `selectedTab = 4`; switching tabs clears drill-down fields |
+| 07 | Back from non-Home tab goes to Home | Gap | No `BackHandler` in the codebase; Back closes the app |
+| 08 | Back from Home closes app | Pass (default) | Default Activity behaviour |
+| 09 | Back after sign-out shows no protected screen | Pass (code) | Protected branch leaves composition on sign-out; no back stack exists to return to it |
+| 10 | Back from drill-down returns to dashboard | Gap | No `BackHandler`; Back closes the app; filter and month are not restored from back |
+| 11 | Back on sign-in closes app | Pass (default) | Default Activity behaviour |
+| 12 | Sign-out resets navigation state | Pass (code) | `rememberSaveable` state is dropped when `RentalManagerApp` leaves composition |
+| 13 | Sign-out removes previous user's data | Gap (P0) | Feature ViewModels use `viewModel()` scoped to the Activity and survive sign-out. Already logged as F18-01 in QA-18 |
+| 14 | Failed sign-out keeps user signed in | Pass (code) | `onFailure` sets an error and does not change `authenticated` |
+| 15 | Recomposition keeps tab | Pass (code) | `rememberSaveable` index |
+| 16 | Rotation keeps tab | Not verified | Expected from `rememberSaveable`; no device run |
+| 17 | Process death restores session | Not verified | Depends on Supabase SDK storage; last-tab decision not recorded |
+| 18 | No protected content before session resolves | Pass (code) | `initializing` shows loading before any tab |
+| 19 | Navigation structure documented | Gap | No navigation documentation found in `docs/` |
+| 20 | Navigation library matches PRD | Gap | PRD section 7.2 lists Navigation Compose; the branch has no `navigation-compose` dependency and no `NavHost` |
+
+### Summary for SAH-8
+
+- Pass: 01, 02, 03, 04, 06, 08, 09, 11, 12, 14, 15, 18
+- Partial: 05
+- Gap: 07, 10, 13 (P0), 19, 20
+- Not verified: 16, 17
+
+### Blocking issues for SAH-8
+
+1. **Data isolation after sign-out (GWT-13, P0).** This blocks the navigation shell's security promise, because the next user can see the previous user's data. It is already tracked in QA-18 as F18-01.
+2. **Back button does not return to Home from other tabs or from a drill-down (GWT-07, GWT-10).** The app closes instead, which breaks the expected stack behaviour.
+
+### Design and decision notes
+
+- The "single app-level navigation host" is a state switch (`AuthGate` and a `selectedTab` integer), not a navigation host. It works for four tabs, but it cannot restore back history.
+- The PRD asks for Navigation Compose. Either add it, or record the change as a decision (GWT-20).
+- The ticket asked for placeholder destinations. The branch already contains real screens, so this criterion is met by the real screens, but the "no unused screens" rule now applies to them.
+
+### Recommended changes (proposed, not applied)
+
+- Add a `BackHandler` in the signed-in shell: if the current tab is not Home, go to Home; if a drill-down is open, return to the dashboard with its filter and month.
+- Scope feature ViewModels to the signed-in session (clear on sign-out), as F18-01 already proposes.
+- Decide on Navigation Compose versus the state switch, and record the decision in `docs/decisions-and-open-questions.md`.
+- Add a focused UI test for GWT-01, 02, 04, 07, 09 and 12.
+
+---
+
+## SAH-10: Verify Supabase connectivity and handle network failures
+
+Linear: [STORY] Verify Supabase connectivity and handle network failures. Status in Linear: Backlog.
+GWT criteria added to the ticket: GWT-SAH10-01 to GWT-SAH10-15.
+
+### Functional result
+
+| GWT | Scenario | Result | Evidence |
+|---|---|---|---|
+| 01 | Reachable project returns connected | Not verified | `check()` returns `Connected` on 2xx from `/auth/v1/health`; no live call made |
+| 02 | Only publishable key sent | Pass (code) | Sends `apikey` with `publishableKey`; no token or service key |
+| 03 | Offline gives network unavailable | Pass (code) | `IOException` maps to `NetworkUnavailable`; no UI consumes it |
+| 04 | Timeout gives timed out | Pass (code) | 5 s connect and read timeouts; `SocketTimeoutException` maps to `TimedOut`; no UI consumes it |
+| 05 | Missing or malformed config makes no request | Pass (unit test) | `NotConfigured` returned before any request; one test covers it |
+| 06 | Rejected key reported as invalid config | Gap | Any non-2xx returns `ServiceUnavailable`, so a 401 for a wrong key looks like a server outage |
+| 07 | 5xx reported as service unavailable | Pass (code) | Non-2xx maps to `ServiceUnavailable`; no UI consumes it |
+| 08 | Check runs off main thread | Pass (code) | `withContext(Dispatchers.IO)` |
+| 09 | No sensitive data in results or logs | Pass (code) | Results are enum values only; no logging |
+| 10 | Retry after recoverable failure | Gap | No connectivity UI and no retry action for this check |
+| 11 | No false success shown | Gap | Result is never read by any UI, so the app never shows a connection state |
+| 12 | Repeated taps do not start parallel checks | Gap | No UI to tap; no single-flight guard in the checker |
+| 13 | Single client across retries | Pass (code) | Checker creates a plain `HttpURLConnection`, not an SDK client |
+| 14 | Success path test | Gap | No mock-server test; only one unit test exists |
+| 15 | Failure path tests | Gap | Only the `NotConfigured` case is tested |
+
+### Where the app actually handles network failure today
+
+The only network-failure handling in the app is in `AuthGate.kt`. When the Supabase SDK reports `SessionStatus.NetworkError`, the sign-in screen shows "We couldn't check your saved session. Check your internet connection and reopen the app." It has no retry button. The separate connectivity checker is not part of that path.
+
+### Summary for SAH-10
+
+- Pass (code): 02, 03, 04, 05, 07, 08, 09, 13
+- Not verified: 01
+- Gap: 06, 10, 11, 12, 14, 15
+
+### Blocking issues for SAH-10
+
+1. **The checker is never called.** `SupabaseConnectivityChecker` is referenced only by its own test. The ticket asks the app to verify connectivity, so this is the main gap.
+2. **No user-facing state for connectivity.** The result has no screen, banner or retry action.
+3. **Wrong key looks like a server outage (GWT-06).** A 401 maps to `ServiceUnavailable`, so a developer would be sent to check Supabase status rather than the key.
+4. **Tests cover one case.** The ticket asks for success and each failure type.
+
+### Recommended changes (proposed, not applied)
+
+- Call the checker once on launch, before the session check, and pass the result to a connectivity state that the sign-in screen and the signed-in shell can read.
+- Map 401 and 403 to a separate `InvalidConfiguration` result.
+- Add a retry action that calls the checker again, with a guard so only one check runs at a time.
+- Add mock-server tests for connected, refused connection, timeout, 401 and 503.
+
+---
+
+## SAH-11: Allow a landlord to sign in with email and password
+
+Linear: [STORY] Allow a landlord to sign in with email and password. Status in Linear: Backlog.
+GWT criteria added to the ticket: GWT-SAH11-01 to GWT-SAH11-19.
+
+### Functional result
+
+| GWT | Scenario | Result | Evidence |
+|---|---|---|---|
+| 01 | Empty fields disable sign-in with explanation | Partial | Button disabled (`enabled = validEmail && validPassword`); no text explains why |
+| 02 | Field error after leaving field | Gap | No focus or blur handling; no field-level error at all |
+| 03 | Malformed email rejected before request | Pass (code, unit test) | `isValidEmail` regex; button stays disabled; no message |
+| 04 | Trimmed email | Pass (code) | `email.trim()` in validator and request |
+| 05 | Short password rejected | Partial | Disabled button only; no "at least 8" feedback at sign-in |
+| 06 | Keyboard action submits | Gap | No `ImeAction` set; Done or Go key does not submit |
+| 07 | Password masked | Pass (code) | `PasswordVisualTransformation` |
+| 08 | Valid credentials sign in | Not verified | `signInWith(Email)`; session change routes to shell in `AuthGate` |
+| 09 | Wrong password message | Pass (code, unit test) | `AuthErrorMessage.forFailure` returns "Sign-in failed..." for non-IO errors |
+| 10 | Unknown email same message | Pass (code) | Same branch as 09; not tested against the live service |
+| 11 | Offline shows connection message | Partial | Maps only `java.io.IOException`; the Supabase SDK may throw a different type, so offline could show the wrong message. Not verified |
+| 12 | Server error shows no raw details | Pass (code, unit test) | Generic message; raw cause not shown |
+| 13 | Timeout re-enables form | Partial | `finally` resets `busy`; the timeout error type is not mapped to the connection message |
+| 14 | Loading state | Pass (code) | `CircularProgressIndicator` on button; fields disabled |
+| 15 | Double tap sends one request | Partial | Disabled on recomposition only; two taps before recomposition can launch two coroutines |
+| 16 | Message clears on edit | Pass (code) | `onValueChange` sets `message = null` |
+| 17 | Successful sign-in leaves sign-in screen | Pass (code) | Auth gate switches to shell; no back stack to sign-in |
+| 18 | Access follows session status | Pass (code) | `authenticated` set from `SessionStatus` |
+| 19 | Sign-up scope | Gap | Sign-up is built (`signUpWith`) but not in SAH-11 or any ticket |
+
+### Summary for SAH-11
+
+- Pass: 03, 04, 07, 09, 10, 12, 14, 16, 17, 18
+- Partial: 01, 05, 11, 13, 15
+- Gap: 02, 06, 19
+- Not verified: 08
+
+### Test problem found
+
+`app/src/test/java/com/rental/app/AuthInputValidatorTest.kt` has its class closing brace before the last two `@Test` functions. Those two functions sit outside the class, so JUnit probably does not run them. They cover the safe-message behaviour (GWT-09 and GWT-11). This needs confirmation in a real Gradle run, but the fix is to move the closing brace to the end of the file.
+
+### Blocking issues for SAH-11
+
+None block valid sign-in in code. Two items need attention before release:
+
+1. **Offline message may not show.** Only `IOException` maps to the connection message. The SDK's own exception type needs checking on a real device.
+2. **Users get no reason for a disabled button.** The form is correct, but nothing tells the user what is wrong (GWT-01, 02, 05).
+
+### Other observations
+
+- The password minimum of 8 characters is applied at sign-in too. Existing accounts with shorter passwords could not sign in. Apply the rule at sign-up only.
+- Sign-up is built but outside the ticket. Decide whether it belongs to a story (GWT-19).
+
+### Recommended changes (proposed, not applied)
+
+- Show field errors after focus is lost or the user submits.
+- Set `ImeAction.Done` on the password field and submit on it.
+- Use a single-flight guard (a flag set before launching the coroutine) to stop double submission.
+- Map the SDK's network exception type, verified on a device, to the connection message.
+- Fix the test file's brace placement.
+
+---
+
+## SAH-12: Restore a valid landlord session on app launch
+
+Linear: [STORY] Restore a valid landlord session on app launch. Status in Linear: Backlog.
+GWT criteria added to the ticket: GWT-SAH12-01 to GWT-SAH12-15.
+
+### Functional result
+
+| GWT | Scenario | Result | Evidence |
+|---|---|---|---|
+| 01 | Valid session reopens to Home | Not verified | `AuthGate` routes `Authenticated` to the shell; `autoLoadFromStorage = true` in `SupabaseClientProvider`; no device run |
+| 02 | No session opens sign-in | Pass (code) | `NotAuthenticated` sets `authenticated = false` and shows `AuthScreen` |
+| 03 | Expired access token renews silently | Not verified | `alwaysAutoRefresh = true` configured; relies on SDK behaviour |
+| 04 | Expired refresh token opens sign-in | Pass (code) | `NotAuthenticated` branch; no raw error shown (`configurationError = null`) |
+| 05 | Corrupted stored session does not crash | Not verified | SDK handles storage; no test or code path for this |
+| 06 | Offline launch with saved session | Partial | Shows sign-in with "We couldn't check your saved session..." (correct message). Session is kept. But the user sees the sign-in form, not a recoverable state with retry, and the decision on offline mode is open |
+| 07 | Loading state while checking | Pass (code) | `initializing` shows spinner and "Checking your secure session…" |
+| 08 | Check times out with retry | Gap | No timeout (same gap as SAH-7 GWT-17) |
+| 09 | Session stored by SDK | Partial | Code uses SDK; no custom token storage found. Encryption at rest of the SDK's Android storage is not confirmed |
+| 10 | Tokens not logged | Pass (static) | No `Log` or `println` in `app/src/main` |
+| 11 | Sign-out clears stored session | Pass (code) | `signOut()` in `AuthGate` clears the SDK session; relaunch goes to sign-in. Relies on SDK |
+| 12 | Restored session scoped to one landlord | Pass (code) | Data requests use the authenticated client; ownership enforced by RLS (SAH-14, not verified) |
+| 13 | Rotation during check | Not verified | `remember` state in `AuthGate` resets on rotation; `client` is cached in the provider, so no crash expected |
+| 14 | Token expires while open | Partial | Handled by SDK; moves to sign-in per `NotAuthenticated`; no test |
+| 15 | Old error cleared on restart | Pass (code) | `message` state starts from `configurationError`, which is set only by the session check |
+
+### Summary for SAH-12
+
+- Pass: 02, 04, 07, 10, 11, 12, 15
+- Partial: 06, 09, 14
+- Gap: 08
+- Not verified: 01, 03, 05, 13
+
+### Blocking issues for SAH-12
+
+1. **No restart test.** The Definition of Done requires verifying restart for valid, absent and expired sessions. None of this has been run, and no automated test exists for `AuthGate`.
+2. **No session-check timeout.** Same gap as SAH-7 (GWT-17), so a stalled check keeps the loading screen up.
+
+### Decisions needed
+
+- **Offline launch (GWT-06).** Option A: keep the current behaviour (sign-in form with a message). Option B: open a read-only shell with a banner. MVP scope currently implies A. Record the decision in `docs/decisions-and-open-questions.md`.
+- **Storage encryption (GWT-09).** Confirm which storage the installed Supabase SDK uses on Android and whether it is encrypted at rest. If it is not, decide whether that is acceptable for the MVP.
+
+### Recommended changes (proposed, not applied)
+
+- Add a timeout around the first session status (the same one proposed for SAH-7).
+- Add a unit test for the `AuthGate` routing states, using a fake session status flow.
+- Add a device test that signs in, restarts, and checks the landing screen.
+- Confirm the SDK storage and record the result.
+
+---
+
+## SAH-13: Allow a landlord to sign out securely
+
+Linear: [STORY] Allow a landlord to sign out securely. Status in Linear: Backlog.
+GWT criteria added to the ticket: GWT-SAH13-01 to GWT-SAH13-14.
+
+### Functional result
+
+| GWT | Scenario | Result | Evidence |
+|---|---|---|---|
+| 01 | Sign out succeeds and shows sign-in | Pass (code) | `onSignOut` calls `auth.signOut()`; session status `NotAuthenticated` switches to `AuthScreen` |
+| 02 | Control labelled, 48 dp target | Partial | `contentDescription = "Sign out"` on `IconButton`; default 48 dp target, not checked on device |
+| 03 | One request on double tap | Gap | No guard; `onSignOut` launches a new coroutine on each tap |
+| 04 | Progress during sign-out | Gap | No progress state; control stays enabled |
+| 05 | Offline sign-out keeps user signed in | Partial | On failure, `authenticated` is not changed and the message is set. Depends on the SDK throwing when offline (see note below) |
+| 06 | Server rejection keeps user signed in | Partial | Same code path as 05 |
+| 07 | Message matches what happened | Gap | SDK may clear the local session even when the server call fails. The UI would then show sign-in while the message says "session is still active" |
+| 08 | Failure message clears on retry | Gap | `configurationError` is cleared only by a session change, not by a new attempt |
+| 09 | Protected screens unreachable after sign-out | Pass (code) | Protected branch leaves composition; no back stack (see SAH-8) |
+| 10 | Previous user's data removed | Gap (P0) | Feature ViewModels scoped to the Activity survive sign-out (F18-01 in QA-18) |
+| 11 | In-flight requests cannot write after sign-out | Gap | No cancellation of ViewModel jobs on sign-out; results can still arrive |
+| 12 | Sign-in opens on Home | Pass (code) | `selectedTab` state is dropped with the protected branch |
+| 13 | Relaunch after sign-out shows sign-in | Not verified | Relies on SDK clearing storage |
+| 14 | Sign-out does not change server data | Pass (by design) | Only `auth.signOut()` is called; no table writes |
+
+### Note on the SDK behaviour
+
+`SupabaseClientProvider` installs `Auth` without an explicit sign-out scope. `auth.signOut()` in supabase-kt has scope options (local, others, global). The default scope and whether a network failure clears the local session must be checked against the installed SDK version. The result decides whether GWT-05 (keep signed in) or GWT-07 (sign out locally, show honest message) is the real behaviour today.
+
+### Summary for SAH-13
+
+- Pass: 01, 09, 12, 14
+- Partial: 02, 05, 06
+- Gap: 03, 04, 07, 08, 10 (P0), 11
+- Not verified: 13
+
+### Blocking issues for SAH-13
+
+1. **Previous user's data survives sign-out (GWT-10, P0).** Same issue as SAH-8 and QA-18 F18-01. Blocks release.
+2. **In-flight requests can write after sign-out (GWT-11).** Same root cause as GWT-10; cancel the feature jobs and clear the ViewModels on sign-out.
+3. **Failure message may not match the real state (GWT-07).** Confirm the SDK's behaviour, then make the message match.
+
+### Recommended changes (proposed, not applied)
+
+- Scope feature ViewModels to the signed-in session: create a per-session owner, and clear it on sign-out (this also fixes SAH-8 GWT-13).
+- Add a single-flight flag to the sign-out handler and show a progress indicator on the control.
+- Clear the failure message when a new attempt starts.
+- Decide the local-only sign-out rule and record it in `docs/decisions-and-open-questions.md`.
+- Add the focused test listed in the ticket.
+
+---
+
+## SAH-14: Establish landlord identity and owner-scoped RLS policies
+
+Linear: [STORY] Establish landlord identity and owner-scoped RLS policies. Status in Linear: Backlog.
+GWT criteria added to the ticket: GWT-SAH14-01 to GWT-SAH14-17.
+
+### Functional result
+
+| GWT | Scenario | Result | Evidence |
+|---|---|---|---|
+| 01 | Profile created on sign-up | Pass (code) | `handle_new_landlord_profile` trigger on `auth.users` insert |
+| 02 | Missing name stored as empty | Gap (untested) | `nullif(trim(...), '')` returns null, so the name is null, not empty. Acceptable, but the ticket and the code disagree. No test |
+| 03 | Duplicate profile rejected | Partial | Primary key prevents duplicates; trigger uses `on conflict do nothing`, which hides the duplicate for the trigger. No test |
+| 04 | Owner reads own profile | Pass (test exists) | `select` policy with `auth.uid()`; pgTAP assertions 2 and 3 |
+| 05 | Owner updates own name | Pass (test exists) | pgTAP `results_eq` on update |
+| 06 | Owner cannot read another profile | Pass (test exists) | pgTAP count = 0 |
+| 07 | Owner cannot update another profile | Pass (test exists) | pgTAP `is_empty` |
+| 08 | Owner cannot insert for another user | Pass (test exists) | `with check` policy; pgTAP `throws_ok` 42501 |
+| 09 | Owner cannot change profile ID | Partial | `with check ((select auth.uid()) = id)` blocks it by policy; no test for this case |
+| 10 | Owner cannot change `created_at` | Gap | `grant update on table` allows any column, so `created_at` is writable by the owner. Fix with a column-level grant on `full_name` |
+| 11 | Owner cannot delete profile | Pass (test exists) | No delete grant or policy; pgTAP delete assertions |
+| 12 | Anonymous read denied | Pass (test exists) | `revoke all ... from anon`; pgTAP anonymous assertions |
+| 13 | Anonymous write denied | Pass (test exists) | Same revoke; pgTAP anonymous assertions |
+| 14 | Client-supplied owner ID ignored | Pass (by design) | Policies read `auth.uid()` from the token only |
+| 15 | Trigger function not callable as RPC | Pass (code) | `revoke all ... from public, anon, authenticated`; `security definer` with fixed `search_path`. No test |
+| 16 | Migration applies cleanly | Not verified | Not applied to any hosted project (setup doc says so) |
+| 17 | Pattern reused in later tables | Partial | `0002_properties_rooms.sql` uses `landlord_id` and a composite unique key. Later migrations not reviewed in this ticket |
+
+### Summary for SAH-14
+
+- Pass (code, test exists): 04, 05, 06, 07, 08, 11, 12, 13
+- Pass (code, no test): 01, 14, 15
+- Partial: 03, 09, 17
+- Gap: 02 (ticket/code mismatch, untested), 10
+- Not verified: 16
+
+### Notes on the SQL
+
+- The migration is version-controlled and the policies are correct for the cases in the suite.
+- The suite has 13 assertions. None were executed in this environment. The setup doc says so, and `docs/supabase-setup.md` requires execution before SAH-15 is complete.
+- The 13 assertions include delete denial, anonymous denial and forged-owner insert rejection, which covers most of the ticket's validation scenarios.
+
+### Blocking issues for SAH-14
+
+None block the policies on paper. Two items need attention:
+
+1. **Owner can change `created_at` (GWT-10).** The grant is table-wide. Replace it with `grant update (full_name) on public.profiles to authenticated`.
+2. **Migration not applied to a development project.** The Definition of Done says the schema and policies must be applied and reviewed in the development project. That has not happened.
+
+### Recommended changes (proposed, not applied)
+
+- Change the update grant to the `full_name` column only.
+- Add pgTAP cases for GWT-02, 03, 09, 10 and 15.
+- Apply `0001` to the development project and attach the policy listing to the ticket.
+
+---
+
+## SAH-15: Verify anonymous denial and cross-landlord data isolation
+
+Linear: [STORY] Verify anonymous denial and cross-landlord data isolation. Status in Linear: Backlog.
+GWT criteria added to the ticket: GWT-SAH15-01 to GWT-SAH15-17.
+
+### Functional result
+
+| GWT | Scenario | Result | Evidence |
+|---|---|---|---|
+| 01 | Two landlords with protected data | Pass (test exists) | `0001` fixtures for profiles; `0002` to `0005` create owner-specific rows |
+| 02 | A reads own records | Pass (test exists) | `0001` assertions 2 and 3; `0002` count = 1 |
+| 03 | B reads own records | Pass (test exists) | `0001` landlord B block; `0002` and `0003` landlord B counts |
+| 04 | A updates own records | Pass (test exists) | `0001` `results_eq` update; `0002` property and room updates |
+| 05 | A reads B's record by ID | Pass for profiles; partial for others | `0001` line 39. `0002` and `0003` check counts, not reads by ID for every table |
+| 06 | A updates B's record by ID | Pass for profiles and properties or rooms | `0001` `is_empty` on profile; `0002` `is_empty` on property and room |
+| 07 | A deletes B's record by ID | Pass for profiles and tenants | `0001` line 63; `0003` tenant delete denied. Rooms, properties and rent tables not all covered |
+| 08 | Insert under B's owner ID | Pass for profiles, rooms, tenants | `0001` line 51; `0002` line 18; `0003` line 22 |
+| 09 | Tenancy using B's property or tenant | Not verified | `0003` line 23 uses a forged owner. A cross-owner parent reference was not seen in the suite |
+| 10 | Change a record's owner to B | Partial | Covered by `with check` policies; no explicit test in `0002` to `0004` |
+| 11 | Anonymous read of every protected table | Partial | Anonymous assertions only in `0001` (profiles) and `0005` (function). `0002`, `0003`, `0004` have none |
+| 12 | Anonymous write to every protected table | Partial | Same gap as 11 |
+| 13 | Anonymous call to protected function | Pass (test exists) | `0005` lines 77 and 78: `throws_ok` 42501 |
+| 14 | Tests run against the database | Pass (design) | All suites are pgTAP with `set local role` and JWT claims |
+| 15 | Every operation tested per table | Partial | Delete tested for most tables; anonymous and cross-owner cases incomplete for M2 to M4 |
+| 16 | Suite runs in CI | Gap | CI runs unit tests, the APK build and `connectedDebugAndroidTest`. No pgTAP step |
+| 17 | Results recorded | Gap | `docs/supabase-setup.md` says the suite has not been executed |
+
+### Suite shape (observed)
+
+- `0001` profiles: 13 assertions
+- `0002` properties and rooms: 13 assertions
+- `0003` tenants and tenancies: 13 assertions
+- `0004` rent and payments: 38 assertions
+- `0005` dashboard summary: 36 assertions
+- Total: 113 assertions. This matches QA-18.
+
+### Summary for SAH-15
+
+- Pass (test exists): 01, 02, 03, 04, 13, 14
+- Partial: 05, 06, 07, 08, 10, 11, 12, 15
+- Gap: 09 (not verified), 16, 17
+
+### Blocking issues for SAH-15
+
+1. **Anonymous access is tested only for profiles and one function.** M2 to M4 tables (properties, rooms, tenants, tenancies, rent records, payments) have no anonymous read or write test. Ticket GWT-11 and GWT-12 require every protected table.
+2. **No cross-owner parent test.** A tenancy that points to another landlord's property or tenant is not tested (GWT-09). This is an important financial and occupancy risk.
+3. **pgTAP is not in CI, and nothing has run.** The ticket cannot be marked complete until the suite runs and its results are recorded.
+
+### Recommended changes (proposed, not applied)
+
+- Add an anonymous block to `0002`, `0003` and `0004`: select, insert, update and delete as `anon`, expecting zero rows or 42501.
+- Add a cross-owner parent test to `0003` (tenancy referencing another landlord's property or tenant).
+- Add a pgTAP step to `ci.yml` that runs `supabase start`, `supabase db reset` and `supabase test db`, and fails the build on any failing assertion.
+- Record the first run's output and commit SHA on the ticket.
+
+---
+
+## Pending tickets
+
+M2 to M5 in roadmap order: SAH-17, SAH-16 (epic), SAH-19, SAH-20, SAH-21, SAH-22, SAH-18, then M3 and so on. Each M2 to M5 ticket will be audited the same way.
+
+## Phase 2 (deferred): UI/UX design audit
+
+Not started. When Phase 1 is complete, the design audit will use an expert persona defined for NestLedger, then check layout, hierarchy, states, accessibility and visual consistency against NESTLEDGER_DESIGN_RULES.md. Screens in the board from this chat are approximations from source, not device renders.
