@@ -115,7 +115,7 @@ internal fun RentRoute(
  }
  val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
  val summaries = vm.summaries()
- val expected = summaries.sumOf { it.record.rentDue }
+ val expected = summaries.sumOf { it.record.totalDue }
  val collected = summaries.sumOf { it.paid }
  val outstanding = summaries.sumOf { it.outstanding }
  LazyColumn(modifier.fillMaxSize().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -152,6 +152,8 @@ internal fun RentRoute(
      Text("Rent due " + summary.record.dueDate, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
      Text("Period: " + summary.record.periodStart + " to " + summary.record.periodEnd)
      Text("Rent: " + money(summary.record.rentDue))
+     if (summary.record.utilityDue > 0) Text("Utilities: " + money(summary.record.utilityDue))
+     Text("Total due: " + money(summary.record.totalDue), fontWeight = FontWeight.SemiBold)
      Text("Paid: " + money(summary.paid))
      Text("Outstanding: " + money(summary.outstanding), fontWeight = FontWeight.SemiBold)
      Text(summary.status, color = if (summary.status.contains("Overdue")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
@@ -203,6 +205,8 @@ internal fun RentRoute(
      Text("Period: " + detail.record.periodStart + " to " + detail.record.periodEnd)
      Text("Due date: " + detail.record.dueDate)
      Text("Rent: " + money(detail.record.rentDue))
+     if (detail.record.utilityDue > 0) Text("Utilities: " + money(detail.record.utilityDue))
+     Text("Total due: " + money(detail.record.totalDue), fontWeight = FontWeight.SemiBold)
      Text("Paid: " + money(detail.paid))
      Text("Outstanding: " + money(detail.outstanding), fontWeight = FontWeight.SemiBold)
      Text("Status: " + detail.status)
