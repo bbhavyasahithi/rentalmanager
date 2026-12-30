@@ -225,9 +225,9 @@ internal fun PropertiesRoute(
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Column(Modifier.weight(1f)) {
                                         Text("${row.readingDate}: ${row.unitsConsumed ?: 0.0} units · ₹${"%.2f".format(row.totalCharge ?: 0.0)}", style = MaterialTheme.typography.bodySmall)
-                                        if (row.id in utilityState.billedReadingIds) Text("Added to rent", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                        if (row.id?.let { it in utilityState.billedReadingIds } == true) Text("Added to rent", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                                     }
-                                    if (row.id !in utilityState.billedReadingIds) TextButton(onClick = { billingReading = row }) { Text("Bill tenant") }
+                                    if (row.id?.let { it !in utilityState.billedReadingIds } == true) TextButton(onClick = { billingReading = row }) { Text("Bill tenant") }
                                 }
                             }
                         }
