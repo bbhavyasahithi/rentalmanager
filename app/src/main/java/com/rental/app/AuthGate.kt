@@ -83,7 +83,7 @@ internal fun AuthGate() {
         }
         configuredClient.auth.sessionStatus.collect { status ->
             when (status) {
-                SessionStatus.LoadingFromStorage -> initializing = true
+                SessionStatus.LoadingFromStorage -> if (initialStatus != null) initializing = true
                 SessionStatus.NetworkError -> {
                     // Do not retain account-scoped ViewModels when session ownership
                     // cannot be confirmed. ViewModelStore.clear() cancels their jobs.
