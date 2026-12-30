@@ -16,6 +16,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private data class TenancyCreateRequestKey(
+    val tenantId: String,
+    val propertyId: String,
+    val roomId: String,
+    val startDate: String,
+    val endDate: String?,
+    val monthlyRent: java.math.BigDecimal
+)
+
 data class TenancyUiState(
     val tenants: List<TenantDto> = emptyList(),
     val properties: List<PropertyDto> = emptyList(),
@@ -95,7 +104,7 @@ object TenancyInputValidator {
 }
 
 class TenancyViewModel(private val repository: TenancyRepository) : ViewModel() {
-    private val pendingRequests = mutableMapOf<String, String>()
+    private val pendingRequests = mutableMapOf<TenancyCreateRequestKey, String>()
     private val _state = MutableStateFlow(TenancyUiState())
     val state: StateFlow<TenancyUiState> = _state.asStateFlow()
 
@@ -148,7 +157,7 @@ class TenancyViewModel(private val repository: TenancyRepository) : ViewModel() 
         if (_state.value.isSaving) return
         val start = LocalDate.parse(input.startDate.trim())
         val end = input.endDate.trim().ifBlank { null }
-        val key = listOf(input.tenantId, input.propertyId, input.roomId, start.toString(), end.orEmpty(), input.monthlyRent.trim()).joinToString("|")
+        val key = TenancyCreateRequestKey(input.tenantId, input.propertyId, input.roomId, start.toString(), end, input.monthlyRent.trim().toBigDecimal())
         val requestId = pendingRequests.getOrPut(key) { UUID.randomUUID().toString() }
         viewModelScope.launch {
             _state.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
