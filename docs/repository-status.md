@@ -25,7 +25,7 @@
 - Authentication, RLS isolation, rent, payment concurrency, and deposit RPCs still require execution against a real local/hosted Supabase environment.
 - The M6 security-deposit backend and tenancy-screen UI are present; the end-to-end workflow still requires Android and Supabase verification.
 - Security deposits are not yet included in dashboard/reporting.
-- PDF payment receipts, monthly CSV reports, and local rent reminders are present in source. Document storage, detailed transaction exports, and Excel workbook export remain unimplemented. Reminder alarms need the Rent screen to refresh after reboot or app-data restore; delivery still needs device verification.
+- PDF payment receipts, monthly CSV reports, local rent reminders, and property-level private document storage are present in source. Detailed transaction exports and Excel workbook export remain unimplemented. Reminder reboot recovery and document upload/download/delete still need runtime verification. Reminder alarms need the Rent screen to refresh after reboot or app-data restore; delivery still needs device verification.
 - M8 monthly financial dashboard totals and property-wise expense breakdown are present in source; execution and end-to-end verification remain pending.
 - Signed release APK/AAB and Play Store readiness are not established.
 
