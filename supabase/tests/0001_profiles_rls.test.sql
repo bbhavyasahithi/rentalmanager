@@ -2,7 +2,7 @@
 -- Run with: supabase test db
 -- Each test run is wrapped in a transaction and rolled back by Supabase CLI.
 begin;
-select plan(13);
+select plan(14);
 
 -- Two synthetic auth identities. The migration trigger must create both profiles.
 insert into auth.users (
@@ -47,10 +47,17 @@ select results_eq(
     'landlord A can update their own profile'
 );
 select throws_ok(
-    $$insert into public.profiles (id, full_name)
-      values ('22222222-2222-4222-8222-222222222222', 'Forged owner')$$,
+    $insert into public.profiles (id, full_name)
+      values ('22222222-2222-4222-8222-222222222222', 'Forged owner')$,
     '42501',
     'landlord A cannot insert a profile for landlord B'
+);
+select throws_ok(
+    $update public.profiles
+      set created_at = now() + interval '1 day'
+      where id = '11111111-1111-4111-8111-111111111111'$,
+    '42501',
+    'landlord A cannot modify the system-managed created_at field'
 );
 select is_empty(
     $update public.profiles
