@@ -89,7 +89,7 @@ class PropertyExpenseViewModel(private val repository: PropertyExpenseRepository
     fun delete(expenseId: String) {
         if (_state.value.deletingId != null) return
         viewModelScope.launch {
-            _state.update { it.copy(deletingId = expenseId, error = null) }
+            _state.update { it.copy(deletingId = expenseId, error = null, message = null) }
             try {
                 repository.deleteExpense(expenseId)
                 _state.update { it.copy(expenses = it.expenses.filterNot { row -> row.id == expenseId }, deletingId = null, message = "Expense deleted.") }
