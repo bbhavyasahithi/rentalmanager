@@ -21,7 +21,7 @@ Core workflow: **Property → Rooms → Tenant Registration → Room Assignment 
 11. **M11 — Payment receipts:** generate PDF receipts from payment history with rent/utility totals, payment metadata, reversal status, and secure Android sharing.
 12. **M12 — Monthly reporting and export:** export dashboard financial totals, property-wise expenses, and outstanding rent details to a shareable CSV file; correct dashboard outstanding calculations to include utility charges.
 13. **M13 — Rent reminders and notifications:** schedule local Android notifications three days before an unpaid rent due date and one day after it becomes overdue; cancel pending reminders when a bill is fully paid; request notification permission on Android 13 and later.
-14. **M14 — Private rental documents:** landlord-scoped private Supabase Storage and metadata policies, property-level upload/list/open/delete UI, supported document types and size limits, and optional tenant/tenancy metadata associations.
+14. **M14 — Private rental documents:** landlord-scoped private Supabase Storage and metadata policies, property-level and optional tenant/tenancy-linked upload/list/open/delete UI, supported document types and size limits.
 15. **M15 — Maintenance requests:** landlord-scoped maintenance request records with property/room ownership checks, validation, creation, status/date/resolution updates, and deletion workflow.
 
 ## Core integrity rules
@@ -36,15 +36,17 @@ Core workflow: **Property → Rooms → Tenant Registration → Room Assignment 
 
 ## Current implementation status
 
-M1–M15 source code is present, including Android routes, repositories, ViewModels, database migrations, and tests where applicable. M14 and M15 have UI integration in the current implementation branch.
+M1–M15 source code is present, including Android routes, repositories, ViewModels, database migrations, and tests where applicable. M14 and M15 have UI integration in the current implementation branch. M14 supports both property-only and tenant/tenancy-linked document uploads.
 
-Source presence is not test evidence. Kotlin local unit tests and the debug APK build have passed on the latest PR #11 head, but the Android emulator step has not completed with a confirmed result. Database migrations and runtime security/workflows still require appropriate environment verification. No release-ready APK is claimed.
+The latest PR #11 head commit (`317d8ad5a19d70523d969f5af34dbb3bd0db2ed3`) passed CI run #158, including repository validation, Kotlin local unit tests, debug APK build, Compose tests, and Maestro tests on an Android emulator. This confirms the CI checks on that exact commit; it does not establish complete manual device acceptance or live Supabase verification.
+
+Database migrations and pgTAP tests still require execution against an isolated Supabase/PostgreSQL test backend. Authentication/RLS workflows, live Supabase connectivity, release-artifact inspection, and remaining runtime journeys require appropriate environment verification. No release-ready APK is claimed.
 
 ## Remaining product scope
 
-- End-to-end verification of M6 security deposits, M7 property expenses, and M8–M10 utility workflows.
-- End-to-end verification of rent/payment workflows and cross-landlord access controls.
-- Runtime verification of PDF receipt creation, CSV report export and sharing, reminder delivery/reboot recovery, private document operations, and maintenance requests.
+- End-to-end verification of security deposits, property expenses, utility workflows, rent/payment workflows, and cross-landlord access controls.
+- Runtime verification of PDF receipt inspection and sharing, CSV report export and sharing, reminder delivery/reboot recovery, private document operations, and maintenance requests.
+- Database migration and pgTAP execution against an isolated test backend.
 - Direct WhatsApp integration, Excel workbook export, and detailed transaction exports remain outside the implemented scope.
 
 Tenant self-service and online payment gateway remain outside the initial MVP scope.
