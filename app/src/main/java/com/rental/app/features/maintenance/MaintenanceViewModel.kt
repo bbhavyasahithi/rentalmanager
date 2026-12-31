@@ -45,6 +45,17 @@ class MaintenanceViewModel(
         }
     }
 
+    fun clearRequests() {
+        _state.update {
+            it.copy(
+                requests = emptyList(),
+                isLoading = false,
+                errorMessage = null,
+                successMessage = null
+            )
+        }
+    }
+
     fun createRequest(
         propertyId: String,
         roomId: String?,
