@@ -26,6 +26,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,6 +64,8 @@ import com.rental.app.features.utilities.UtilityViewModel
 import io.github.jan.supabase.auth.auth
 import com.rental.app.data.repository.SupabasePropertyDocumentRepository
 import com.rental.app.data.model.PropertyDocumentDto
+import com.rental.app.data.model.TenancyDto
+import com.rental.app.data.repository.SupabaseTenancyRepository
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -660,7 +664,12 @@ private fun PropertyDocumentsSection(client: io.github.jan.supabase.SupabaseClie
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val repository = remember(client) { SupabasePropertyDocumentRepository(client) }
+    val tenancyRepository = remember(client) { SupabaseTenancyRepository(client) }
     var documents by remember(propertyId) { mutableStateOf<List<PropertyDocumentDto>>(emptyList()) }
+    var activeTenancies by remember(propertyId) { mutableStateOf<List<TenancyDto>>(emptyList()) }
+    var tenantNames by remember(propertyId) { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var selectedTenancy by remember(propertyId) { mutableStateOf<TenancyDto?>(null) }
+    var associationMenuExpanded by remember { mutableStateOf(false) }
     var loading by remember(propertyId) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -677,7 +686,14 @@ private fun PropertyDocumentsSection(client: io.github.jan.supabase.SupabaseClie
                     } ?: "rental-document"
                     val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                         ?: throw IllegalStateException("Unable to read selected file.")
-                    val saved = repository.upload(propertyId, name, mime, bytes)
+                    val saved = repository.upload(
+                        propertyId = propertyId,
+                        documentName = name,
+                        mimeType = mime,
+                        bytes = bytes,
+                        tenantId = selectedTenancy?.tenantId,
+                        tenancyId = selectedTenancy?.id
+                    )
                     documents = documents + saved
                 } catch (failure: Throwable) {
                     error = failure.message ?: "Unable to upload document."
@@ -688,18 +704,51 @@ private fun PropertyDocumentsSection(client: io.github.jan.supabase.SupabaseClie
     LaunchedEffect(propertyId) {
         loading = true
         error = null
-        try { documents = repository.list(propertyId) }
-        catch (failure: Throwable) { error = failure.message ?: "Unable to load documents." }
-        finally { loading = false }
+        try {
+            documents = repository.list(propertyId)
+        } catch (failure: Throwable) {
+            error = failure.message ?: "Unable to load documents."
+        }
+        try {
+            val tenants = tenancyRepository.getTenants()
+            val today = java.time.LocalDate.now().toString()
+            activeTenancies = tenancyRepository.getTenancies().filter {
+                it.id != null && it.propertyId == propertyId && (it.endDate == null || it.endDate >= today)
+            }
+            tenantNames = tenants.mapNotNull { tenant ->
+                tenant.id?.let { it to tenant.fullName }
+            }.toMap()
+        } catch (failure: Throwable) {
+            if (error == null) error = failure.message ?: "Unable to load tenant assignments."
+        } finally {
+            loading = false
+        }
     }
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Agreements & documents", style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Agreements & documents", style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.weight(1f)) {
+                TextButton(enabled = !busy, onClick = { associationMenuExpanded = true }) {
+                    Text(selectedTenancy?.let { "For: " + (tenantNames[it.tenantId] ?: "Tenant") } ?: "For: Property only")
+                }
+                DropdownMenu(expanded = associationMenuExpanded, onDismissRequest = { associationMenuExpanded = false }) {
+                    DropdownMenuItem(
+                        text = { Text("Property only") },
+                        onClick = { selectedTenancy = null; associationMenuExpanded = false }
+                    )
+                    activeTenancies.forEach { tenancy ->
+                        DropdownMenuItem(
+                            text = { Text((tenantNames[tenancy.tenantId] ?: "Tenant") + " · " + tenancy.startDate) },
+                            onClick = { selectedTenancy = tenancy; associationMenuExpanded = false }
+                        )
+                    }
+                }
+            }
             TextButton(enabled = !busy, onClick = { picker.launch(arrayOf("application/pdf", "image/jpeg", "image/png")) }) {
                 Icon(Icons.Default.Add, null); Text(" Upload")
             }
         }
-        Text("Private files · PDF, JPG or PNG · 10 MB maximum", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Text("Choose a current or upcoming tenancy to link an agreement to its tenant, or keep Property only. Private files · PDF, JPG or PNG · 10 MB maximum", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         if (loading || busy) CircularProgressIndicator()
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (!loading && documents.isEmpty() && error == null) Text("No documents uploaded yet.")
@@ -708,6 +757,14 @@ private fun PropertyDocumentsSection(client: io.github.jan.supabase.SupabaseClie
                 Column(Modifier.weight(1f)) {
                     Text(document.documentName, fontWeight = FontWeight.SemiBold)
                     Text(document.mimeType + " · " + (document.fileSizeBytes / 1024) + " KB", style = MaterialTheme.typography.bodySmall)
+                    document.tenantId?.let { tenantId ->
+                        Text(
+                            "Linked to: " + (tenantNames[tenantId] ?: "Tenant") +
+                                if (document.tenancyId != null) " · Tenancy agreement" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
                 TextButton(enabled = !busy, onClick = {
                     scope.launch {
