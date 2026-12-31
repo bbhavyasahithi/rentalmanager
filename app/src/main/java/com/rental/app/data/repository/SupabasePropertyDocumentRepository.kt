@@ -50,9 +50,11 @@ class SupabasePropertyDocumentRepository(private val client: SupabaseClient) {
 
     suspend fun delete(document: PropertyDocumentDto) {
         require(document.landlordId == ownerId()) { "This document does not belong to the signed-in account." }
+        if (bucket.exists(document.storagePath)) {
+            bucket.delete(document.storagePath)
+        }
         client.from("property_documents").delete {
             filter { eq("id", document.id) }
         }
-        bucket.delete(document.storagePath)
     }
 }
