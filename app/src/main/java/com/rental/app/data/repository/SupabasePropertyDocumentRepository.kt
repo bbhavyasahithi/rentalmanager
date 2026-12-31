@@ -21,11 +21,14 @@ class SupabasePropertyDocumentRepository(private val client: SupabaseClient) {
         propertyId: String,
         documentName: String,
         mimeType: String,
-        bytes: ByteArray
+        bytes: ByteArray,
+        tenantId: String? = null,
+        tenancyId: String? = null
     ): PropertyDocumentDto {
         val owner = ownerId()
         require(bytes.isNotEmpty() && bytes.size <= 10 * 1024 * 1024) { "File must be between 1 byte and 10 MB." }
         require(mimeType in setOf("application/pdf", "image/jpeg", "image/png")) { "Only PDF, JPG and PNG files are supported." }
+        require((tenantId == null) == (tenancyId == null)) { "A tenancy-linked document must include both tenant and tenancy." }
         val id = UUID.randomUUID().toString()
         val safeName = documentName.trim().replace(Regex("[^A-Za-z0-9._-]"), "_").take(100).ifBlank { "document" }
         val path = "$owner/$propertyId/$id-$safeName"
@@ -33,6 +36,7 @@ class SupabasePropertyDocumentRepository(private val client: SupabaseClient) {
         return try {
             val document = PropertyDocumentDto(
                 id = id, landlordId = owner, propertyId = propertyId,
+                tenantId = tenantId, tenancyId = tenancyId,
                 documentName = documentName.trim(), storagePath = path,
                 mimeType = mimeType, fileSizeBytes = bytes.size.toLong()
             )
