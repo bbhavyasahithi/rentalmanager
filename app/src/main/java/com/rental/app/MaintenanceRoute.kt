@@ -128,7 +128,7 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
                     ?: "Couldn't load rooms for this property."
             }
         }
-        vm.loadRequests(selectedPropertyId)
+        selectedPropertyId?.let(vm::loadRequests) ?: vm.clearRequests()
     }
     LaunchedEffect(state.saveSuccessCount) {
         if (state.saveSuccessCount > 0) {
