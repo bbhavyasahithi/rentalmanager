@@ -106,7 +106,7 @@ class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() 
         val owner = s.landlordId ?: return
         UtilityValidator.validateMeter(type, name, rate)?.let { error -> _state.update { it.copy(error = error) }; return }
         viewModelScope.launch {
-            _state.update { it.copy(saving = true, error = null) }
+            _state.update { it.copy(saving = true, error = null, message = null) }
             try {
                 val meter = repository.addMeter(UtilityMeterDto(landlordId = owner, propertyId = property, utilityType = type, meterName = name.trim(), ratePerUnit = rate.toDouble()))
                 _state.update { it.copy(meters = it.meters + meter, saving = false, message = "Meter added.") }
@@ -122,7 +122,7 @@ class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() 
         UtilityValidator.validateReading(previous, current, date)?.let { error -> _state.update { it.copy(error = error) }; return }
         if (_state.value.saving) return
         viewModelScope.launch {
-            _state.update { it.copy(saving = true, error = null) }
+            _state.update { it.copy(saving = true, error = null, message = null) }
             try {
                 val row = repository.addReading(UtilityReadingDto(
                     landlordId = owner, meterId = requireNotNull(meter.id), readingDate = date,
