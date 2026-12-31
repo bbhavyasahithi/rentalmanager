@@ -8,6 +8,9 @@ import android.net.Uri
 import com.rental.app.time.BusinessClock
 import java.time.LocalDate
 
+internal fun shouldScheduleRentReminder(outstanding: Double): Boolean =
+    outstanding.isFinite() && outstanding > 0.009
+
 object RentReminderScheduler {
     private const val ACTION_REMINDER = "com.rental.app.action.RENT_REMINDER"
     private const val PREFS = "rent_reminder_schedule"
@@ -17,7 +20,7 @@ object RentReminderScheduler {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         records.forEach { bill ->
-            if (bill.outstanding.isFinite() && bill.outstanding > 0.009) {
+            if (shouldScheduleRentReminder(bill.outstanding)) {
                 // Keep enough information to reconstruct alarms after Android clears
                 // them during a device reboot.
                 prefs.edit()
