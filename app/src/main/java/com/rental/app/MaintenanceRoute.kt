@@ -108,6 +108,7 @@ internal fun MaintenanceRoute(modifier: Modifier = Modifier) {
             throw cancelled
         } catch (failure: Exception) {
             properties = emptyList()
+            selectedPropertyId = null
             propertyLoadError = failure.message?.takeIf { it.isNotBlank() }
                 ?: "Couldn't load your properties. Check your connection and try again."
         } finally {
