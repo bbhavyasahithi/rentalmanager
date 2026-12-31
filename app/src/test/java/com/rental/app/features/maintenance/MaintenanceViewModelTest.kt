@@ -39,6 +39,20 @@ class MaintenanceViewModelTest {
         assertNull(viewModel.state.value.errorMessage)
     }
 
+    @Test fun clearRequests_removesLoadedRequestsAndResetsLoadState() {
+        repository.requests += request()
+        viewModel.loadRequests("p1")
+        dispatcher.scheduler.runCurrent()
+        assertEquals(1, viewModel.state.value.requests.size)
+
+        viewModel.clearRequests()
+
+        assertEquals(emptyList<MaintenanceRequestDto>(), viewModel.state.value.requests)
+        assertFalse(viewModel.state.value.isLoading)
+        assertNull(viewModel.state.value.errorMessage)
+        assertNull(viewModel.state.value.successMessage)
+    }
+
     @Test fun createRequest_trimsValuesAndAddsCreatedRequest() {
         viewModel.createRequest("p1", " r1 ", "  Tap leak  ", "  Water is leaking  ", "plumbing", "high")
         dispatcher.scheduler.runCurrent()
