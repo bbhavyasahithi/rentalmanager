@@ -1,6 +1,6 @@
 -- M4 rent snapshots, payment limits, idempotency and immutable reversals.
 begin;
-select plan(43);
+select plan(42);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,created_at,updated_at) values
 ('73333333-3333-4333-8333-333333333333','authenticated','authenticated','m4-a@example.test','',now(),now(),now()),
@@ -32,29 +32,29 @@ insert into public.tenants (id,landlord_id,full_name,phone) values
 set local role authenticated;
 set local request.jwt.claim.sub = '73333333-3333-4333-8333-333333333333';
 select is((select count(*)::integer from public.rent_records),1,'landlord sees own rent record');
-select throws_ok($update public.rent_records set rent_due=1 where id='c3333333-3333-4333-8333-333333333333'$,'42501','generated rent snapshot cannot be edited');
-select throws_ok($update public.tenancies set tenant_id='a5555555-5555-4555-8555-555555555555' where id='b3333333-3333-4333-8333-333333333333'$,'23514','billed tenancy cannot be reassigned to another same-owner tenant');
-select throws_ok($update public.tenancies set property_id='85555555-5555-4555-8555-555555555555', room_id='95555555-5555-4555-8555-555555555555' where id='b3333333-3333-4333-8333-333333333333'$,'23514','billed tenancy cannot be moved to another same-owner property or room');
-select throws_ok($$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-12-01','2026-12-01','2026-12-31',12000,'2026-12-05')$$,'42501','landlord cannot insert or alter generated rent snapshots directly');
+select throws_ok($$update public.rent_records set rent_due=1 where id='c3333333-3333-4333-8333-333333333333'$$, '42501', null, 'generated rent snapshot cannot be edited');
+select throws_ok($$update public.tenancies set tenant_id='a5555555-5555-4555-8555-555555555555' where id='b3333333-3333-4333-8333-333333333333'$$, '23514', null, 'billed tenancy cannot be reassigned to another same-owner tenant');
+select throws_ok($$update public.tenancies set property_id='85555555-5555-4555-8555-555555555555', room_id='95555555-5555-4555-8555-555555555555' where id='b3333333-3333-4333-8333-333333333333'$$, '23514', null, 'billed tenancy cannot be moved to another same-owner property or room');
+select throws_ok($$$insert into public.rent_records (landlord_id,tenancy_id,billing_month,period_start,period_end,rent_due,due_date) values ('73333333-3333-4333-8333-333333333333','b3333333-3333-4333-8333-333333333333','2026-12-01','2026-12-01','2026-12-31',12000,'2026-12-05')$$$, '42501', null, 'landlord cannot insert or alter generated rent snapshots directly');
 select is((public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)).amount,5000::numeric,'partial payment is recorded');
 select is((public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)).id,(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'retry returns original payment');
-select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',8000,'2026-12-02','d4444444-4444-4444-8444-444444444444',null,null)$$,'22023','overpayment is rejected');
-select throws_ok($select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',1.001,'2026-12-02','d7777777-7777-4777-8777-777777777777',null,null)$,'22023','backend rejects payment amounts with more than two decimal places');
-select throws_ok($update public.tenancies set monthly_rent='NaN'::numeric where id='b3333333-3333-4333-8333-333333333333'$,'23514','database rejects NaN as a tenancy rent amount');
-select throws_ok($select public.record_rent_payment('c3333333-3333-4333-8333-333333333333','NaN'::numeric,'2026-12-02','d8888888-8888-4888-8888-888888888888',null,null)$,'22023','payment RPC rejects NaN before recording a payment');
-select throws_ok($pg$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333','UPI','different reference')$pg$,'23505','retry with changed payment metadata is rejected');
-select throws_ok($pg$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',4000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)$pg$,'23505','retry with changed amount is rejected');
-select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',100,'2999-01-01','d5555555-5555-4555-8555-555555555555',null,null)$$,'22023','future payment date is rejected');
-select lives_ok($$select public.reverse_rent_payment((select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'Entered against wrong bill')$$,'payment reversal is recorded with reason');
+select throws_ok($$$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',8000,'2026-12-02','d4444444-4444-4444-8444-444444444444',null,null)$$$, '22023', null, 'overpayment is rejected');
+select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',1.001,'2026-12-02','d7777777-7777-4777-8777-777777777777',null,null)$$, '22023', null, 'backend rejects payment amounts with more than two decimal places');
+select throws_ok($$update public.tenancies set monthly_rent='NaN'::numeric where id='b3333333-3333-4333-8333-333333333333'$$, '23514', null, 'database rejects NaN as a tenancy rent amount');
+select throws_ok($$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333','NaN'::numeric,'2026-12-02','d8888888-8888-4888-8888-888888888888',null,null)$$, '22023', null, 'payment RPC rejects NaN before recording a payment');
+select throws_ok($pg$$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',5000,'2026-12-01','d3333333-3333-4333-8333-333333333333', 'UPI', null, 'different reference')$pg$$, '23505', null, 'retry with changed payment metadata is rejected');
+select throws_ok($pg$$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',4000,'2026-12-01','d3333333-3333-4333-8333-333333333333','cash',null)$pg$$, '23505', null, 'retry with changed amount is rejected');
+select throws_ok($$$select public.record_rent_payment('c3333333-3333-4333-8333-333333333333',100,'2999-01-01','d5555555-5555-4555-8555-555555555555',null,null)$$$, '22023', null, 'future payment date is rejected');
+select lives_ok($$$select public.reverse_rent_payment((select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'Entered against wrong bill')$$$,'payment reversal is recorded with reason');
 select is((select count(*)::integer from public.payment_reversals),1,'reversal audit row is retained');
 select is((public.reverse_rent_payment((select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'Retry after lost response')).id,(select id from public.payment_reversals where payment_id=(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333')),'reversal retry returns the original audit row');
-select throws_ok($$insert into public.payments (landlord_id,rent_record_id,amount,payment_date,idempotency_key) values ('73333333-3333-4333-8333-333333333333','c3333333-3333-4333-8333-333333333333',1,'2026-12-01','d6666666-6666-4666-8666-666666666666')$$,'42501','direct payment insert is not granted');
-select throws_ok($$update public.payments set amount=1 where idempotency_key='d3333333-3333-4333-8333-333333333333'$$,'42501','payment update is not granted');
-select throws_ok($$insert into public.payment_reversals (landlord_id,payment_id,reason) values ('73333333-3333-4333-8333-333333333333',(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'direct insert')$$,'42501','direct reversal insert is not granted');
-select throws_ok($$delete from public.payment_reversals$$,'42501','reversal deletion is not granted');
+select throws_ok($$$insert into public.payments (landlord_id,rent_record_id,amount,payment_date,idempotency_key) values ('73333333-3333-4333-8333-333333333333','c3333333-3333-4333-8333-333333333333',1,'2026-12-01','d6666666-6666-4666-8666-666666666666')$$$, '42501', null, 'direct payment insert is not granted');
+select throws_ok($$$update public.payments set amount=1 where idempotency_key='d3333333-3333-4333-8333-333333333333'$$$, '42501', null, 'payment update is not granted');
+select throws_ok($$$insert into public.payment_reversals (landlord_id,payment_id,reason) values ('73333333-3333-4333-8333-333333333333',(select id from public.payments where idempotency_key='d3333333-3333-4333-8333-333333333333'),'direct insert')$$$, '42501', null, 'direct reversal insert is not granted');
+select throws_ok($$$delete from public.payment_reversals$$$, '42501', null, 'reversal deletion is not granted');
 
 select is(public.generate_monthly_rent_records('2026-12-01'),0,'existing rent snapshot is not duplicated');
-select throws_ok($$select public.generate_monthly_rent_records('2026-12-02')$$,'22023','billing month must be first of month');
+select throws_ok($$$select public.generate_monthly_rent_records('2026-12-02')$$$, '22023', null, 'billing month must be first of month');
 update public.tenancies set monthly_rent=15000, end_date='2027-01-20' where id='b3333333-3333-4333-8333-333333333333';
 select is((select rent_due from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2026-12-01'),12000::numeric,'changing tenancy terms does not rewrite an existing rent amount snapshot');
 select is((select period_end from public.rent_records where tenancy_id='b3333333-3333-4333-8333-333333333333' and billing_month='2026-12-01'),'2026-12-31'::date,'changing move-out date does not rewrite an existing rent period snapshot');
