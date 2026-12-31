@@ -162,7 +162,7 @@ internal fun PropertiesRoute(
                     Text("${property.city}, ${property.state} ${property.pinCode}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row {
                         Text("Rooms (${rooms.size})", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { editingProperty = property }) { Icon(Icons.Default.Edit, null); Text(" Edit") }
+                        TextButton(onClick = { editingProperty = property }) { Icon(Icons.Default.Edit, contentDescription = "Edit property"); Text(" Edit") }
                     }
                 }
                 item { PropertyDocumentsSection(client, property.id ?: return@item) }
@@ -808,7 +808,7 @@ private fun PropertiesRouteWithOverride(
                     Text("${property.city}, ${property.state} ${property.pinCode}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row {
                         Text("Rooms (${rooms.size})", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { editingProperty = property }) { Icon(Icons.Default.Edit, null); Text(" Edit") }
+                        TextButton(onClick = { editingProperty = property }) { Icon(Icons.Default.Edit, contentDescription = "Edit property"); Text(" Edit") }
                     }
                 }
                 if (state.isLoading && rooms.isEmpty()) item { CircularProgressIndicator() }
