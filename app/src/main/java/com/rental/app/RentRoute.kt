@@ -48,6 +48,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rental.app.data.remote.SupabaseClientProvider
 import com.rental.app.data.repository.SupabaseRentRepository
 import com.rental.app.features.rent.RentViewModel
+import com.rental.app.time.BusinessClock
 import com.rental.app.features.dashboard.matchesDashboardRentTarget
 import java.time.LocalDate
 import java.time.YearMonth
@@ -92,7 +93,7 @@ internal fun RentRoute(
  }
  var paymentFor by remember { mutableStateOf<String?>(null) }
  var amount by remember { mutableStateOf("") }
- var paymentDate by remember { mutableStateOf(LocalDate.now().toString()) }
+ var paymentDate by remember { mutableStateOf(BusinessClock.today().toString()) }
  var method by remember { mutableStateOf("Cash") }
  var reference by remember { mutableStateOf("") }
  var reverseFor by remember { mutableStateOf<String?>(null) }
@@ -189,7 +190,7 @@ internal fun RentRoute(
       OutlinedButton(onClick = {
        paymentFor = summary.record.id
        amount = String.format(Locale.US, "%.2f", summary.outstanding)
-       paymentDate = LocalDate.now().toString()
+       paymentDate = BusinessClock.today().toString()
        method = "Cash"
        reference = ""
       }) { Text("Record payment") }
@@ -272,7 +273,7 @@ internal fun RentRoute(
      if (detail.outstanding > 0.009) TextButton(onClick = {
       vm.clearPaymentError()
       amount = String.format(Locale.US, "%.2f", detail.outstanding)
-      paymentDate = LocalDate.now().toString()
+      paymentDate = BusinessClock.today().toString()
       method = "Cash"
       reference = ""
       detailsFor = null

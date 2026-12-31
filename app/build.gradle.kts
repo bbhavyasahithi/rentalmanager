@@ -1,3 +1,4 @@
+import java.util.Base64
 import java.util.Properties
 
 plugins {
@@ -19,6 +20,24 @@ fun configValue(name: String): String =
 fun buildConfigString(value: String): String =
     "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
+fun isPrivilegedSupabaseKey(key: String): Boolean {
+    if (key.startsWith("sb_secret_", ignoreCase = true)) return true
+    val parts = key.split(".")
+    if (parts.size != 3) return false
+    return runCatching {
+        val payload = Base64.getUrlDecoder().decode(parts[1]).decodeToString()
+        Regex("\"role\"\\s*:\\s*\"service_role\"").containsMatchIn(payload)
+    }.getOrDefault(false)
+}
+
+val supabaseUrl = configValue("SUPABASE_URL")
+val supabasePublishableKey = configValue("SUPABASE_PUBLISHABLE_KEY")
+if (isPrivilegedSupabaseKey(supabasePublishableKey)) {
+    throw GradleException(
+        "SUPABASE_PUBLISHABLE_KEY must be a publishable/anon key. Never use a Supabase secret or service-role key in an Android build."
+    )
+}
+
 android {
     namespace = "com.rental.app"
     compileSdk = 36
@@ -31,8 +50,8 @@ android {
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "SUPABASE_URL", buildConfigString(configValue("SUPABASE_URL")))
-        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", buildConfigString(configValue("SUPABASE_PUBLISHABLE_KEY")))
+        buildConfigField("String", "SUPABASE_URL", buildConfigString(supabaseUrl))
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", buildConfigString(supabasePublishableKey))
     }
 
     buildTypes {
@@ -66,6 +85,14 @@ android {
 
 kotlin {
     jvmToolchain(17)
+}
+
+// Keep lifecycle artifacts aligned with the compileSdk 36 / AGP 8.13 toolchain.
+configurations.configureEach {
+    resolutionStrategy.force(
+        "androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0",
+        "androidx.lifecycle:lifecycle-runtime-compose:2.10.0"
+    )
 }
 
 dependencies {

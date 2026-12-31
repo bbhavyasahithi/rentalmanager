@@ -2,6 +2,7 @@ package com.rental.app
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -78,7 +80,8 @@ private val destinations = listOf(
     AppDestination("Properties", Icons.Default.Apartment),
     AppDestination("Tenants", Icons.Default.People),
     AppDestination("Occupancy", Icons.Default.Apartment),
-    AppDestination("Rent", Icons.Default.Payments)
+    AppDestination("Rent", Icons.Default.Payments),
+    AppDestination("Maintenance", Icons.Default.Build)
 )
 
 private class RoomUiModel(name: String) {
@@ -104,6 +107,24 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
     var dashboardTenantName by rememberSaveable { mutableStateOf<String?>(null) }
     var dashboardRentLocation by rememberSaveable { mutableStateOf<String?>(null) }
 
+    BackHandler(enabled = selectedTab != 0) {
+        if (selectedTab == 4 && dashboardRentRecordId != null) {
+            dashboardRefreshVersion += 1
+            dashboardRentRecordId = null
+            dashboardRentTenancyId = null
+            dashboardRentTenantId = null
+            dashboardRentMonth = null
+            dashboardTenantName = null
+            dashboardRentLocation = null
+        }
+        if (selectedTab == 2 && openedTenantFromDashboard) {
+            dashboardRefreshVersion += 1
+            openedTenantFromDashboard = false
+            selectedTenantTargetId = null
+        }
+        selectedTab = 0
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -116,6 +137,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                                 2 -> "Manage tenant details"
                                 3 -> "Manage occupancy"
                                 4 -> "Rent and payments"
+                                5 -> "Maintenance and repairs"
                                 else -> "Your rental overview"
                             },
                             style = MaterialTheme.typography.labelMedium,
@@ -195,6 +217,7 @@ internal fun RentalManagerApp(signOutError: String? = null, onSignOut: () -> Uni
                 onOpenTenant = { tenantId -> selectedTenantTargetId = tenantId; openedTenantFromDashboard = true; selectedTab = 2 },
                 onTargetHandled = { dashboardRentRecordId = null; dashboardRentTenancyId = null; dashboardRentTenantId = null; dashboardRentMonth = null; dashboardTenantName = null; dashboardRentLocation = null }
             )
+            5 -> MaintenanceRoute(Modifier.padding(innerPadding))
             else -> DashboardRoute(Modifier.padding(innerPadding))
         }
     }

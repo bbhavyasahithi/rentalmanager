@@ -528,3 +528,53 @@ M2 to M5 in roadmap order: SAH-17, SAH-16 (epic), SAH-19, SAH-20, SAH-21, SAH-22
 ## Phase 2 (deferred): UI/UX design audit
 
 Not started. When Phase 1 is complete, the design audit will use an expert persona defined for NestLedger, then check layout, hierarchy, states, accessibility and visual consistency against NESTLEDGER_DESIGN_RULES.md. Screens in the board from this chat are approximations from source, not device renders.
+
+
+## 2026-12-30 implementation addendum — SAH-7 / SAH-9
+
+Branch: `work/m1-sah7-sah9-hardening`
+
+Changes now committed (verification is pending CI):
+
+- SAH-9 GWT-07: local HTTP configuration is now accepted only when the config explicitly allows it; the default follows `BuildConfig.DEBUG`, so release builds reject local HTTP.
+- SAH-9 GWT-09: Gradle rejects keys with the `sb_secret_` prefix and legacy JWT payloads whose role is `service_role`. Runtime `SupabaseConfig` applies the same rejection.
+- SAH-9 GWT-16: release builds receive neutral configuration-error copy; the detailed `local.properties` instruction is debug-only.
+- SAH-7 GWT-13: added an instrumented cold-launch smoke test that asserts the app identity is rendered by `MainActivity`.
+
+Still open:
+- SAH-7 GWT-03: Gradle Wrapper scripts/JAR are not yet committed.
+- SAH-7 GWT-17: session restore still needs a bounded timeout and a retry path.
+- SAH-7 GWT-01 / 06 / 13: these changes must pass the actual CI build and emulator test before being marked verified.
+- SAH-9 live project connectivity and packaged-artifact checks remain unverified.
+
+Do not mark SAH-7 or SAH-9 Done until the required CI/device and development-project evidence exists.
+
+
+## 2026-12-30 follow-up — audit status correction
+
+This section supersedes the stale SAH-7 / SAH-9 / SAH-12 gap statements above where they conflict.
+
+- SAH-7 GWT-10 and SAH-12 GWT-06: `AuthGate` now bounds the initial session restoration wait to 10 seconds and shows a `Try again` action when a configured client cannot restore the session. This is source-level implementation evidence only; CI and device verification are still pending.
+- SAH-7 GWT-13: `MainActivityLaunchTest` now checks that the app identity is displayed on cold launch. The test has not yet passed in CI.
+- SAH-7 GWT-17 and SAH-12 GWT-08: implementation is present; status remains **Not verified** until the unit/instrumented test pipeline passes.
+- SAH-9 GWT-07: local HTTP is accepted only when `allowInsecureLocalHttp` is true; the default follows `BuildConfig.DEBUG`. Release config therefore rejects local HTTP.
+- SAH-9 GWT-09: both Gradle configuration and runtime `SupabaseConfig` reject `sb_secret_` keys and legacy JWTs with the `service_role` role.
+- SAH-9 GWT-16: release configuration errors use neutral service-unavailable copy; detailed `local.properties` guidance is debug-only.
+- SAH-7 GWT-03 remains a gap: the Gradle Wrapper scripts and wrapper JAR are not committed.
+- SAH-9 GWT-18 / SAH-10: the connectivity checker is still not wired into the app's startup or user-facing UI. This remains the next functional integration item.
+
+Do not mark these tickets Done based only on source changes. Require green CI, emulator/device evidence, and live development-project verification where applicable.
+
+
+## 2026-12-30 follow-up — SAH-10 connectivity implementation
+
+Branch: `work/m1-sah7-sah9-hardening`
+
+Source changes now include:
+- The startup auth gate launches a Supabase health check after client configuration and shows a user-facing failure state on the sign-in screen.
+- A failed connectivity check can be retried with `Check connection again`.
+- HTTP 401/403 responses are distinguished as invalid public-key configuration rather than generic service outages.
+- The checker remains off the main thread, uses bounded connect/read timeouts, and does not expose response bodies or credentials.
+- Unit tests now cover missing config, 2xx success, 401/403, 503, timeout, network failure, and confirmation that the publishable key is sent as the `apikey` header.
+
+Verification status: CI has been triggered for the PR branch but is pending. These cases must not be marked passed until the workflow completes successfully. Live development-project connectivity is still unverified.

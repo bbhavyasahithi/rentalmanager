@@ -27,6 +27,14 @@ class TenancyInputValidatorTest {
         assertEquals("Monthly rent can have at most two decimal places.", TenancyInputValidator.validate(valid.copy(monthlyRent = "100.999")))
     }
 
+    @Test fun rejectsRentBeyondDatabaseNumericPrecision() {
+        assertEquals(
+            "Monthly rent cannot exceed 9,999,999,999.99.",
+            TenancyInputValidator.validate(valid.copy(monthlyRent = "10000000000"))
+        )
+        assertNull(TenancyInputValidator.validate(valid.copy(monthlyRent = "9999999999.99")))
+    }
+
     @Test fun roomIsOccupiedOnInclusiveMoveOutDate() {
         val room = RoomDto(id = "room-1", propertyId = "property-1", landlordId = "owner", roomNumber = "101")
         val tenancy = TenancyDto(

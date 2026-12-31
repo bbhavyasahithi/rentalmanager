@@ -26,6 +26,14 @@ class MaintenanceRequestValidatorTest {
         assertEquals("Choose a valid priority.", MaintenanceRequestValidator.validate("Repair tap", "Water pipe is leaking.", "plumbing", "critical", "2026-12-29"))
     }
 
+    @Test fun rejectsReportedDateAfterBusinessDate() {
+        assertEquals("Reported date cannot be in the future.", MaintenanceRequestValidator.validate("Repair tap", "Water pipe is leaking.", "plumbing", "normal", "2026-12-31", java.time.LocalDate.parse("2026-12-30")))
+    }
+
+    @Test fun acceptsReportedDateOnBusinessDate() {
+        assertNull(MaintenanceRequestValidator.validate("Repair tap", "Water pipe is leaking.", "plumbing", "normal", "2026-12-30", java.time.LocalDate.parse("2026-12-30")))
+    }
+
     @Test fun rejectsInvalidDate() {
         assertEquals("Enter a valid reported date.", MaintenanceRequestValidator.validate("Repair tap", "Water pipe is leaking.", "plumbing", "normal", "29-12-2026"))
     }

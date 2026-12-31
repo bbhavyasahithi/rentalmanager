@@ -6,8 +6,6 @@ import androidx.core.content.FileProvider
 import com.rental.app.data.model.DashboardSummaryDto
 import java.io.File
 import java.io.FileOutputStream
-import java.time.LocalDate
-import java.util.Locale
 
 object MonthlyReportCsv {
     fun create(context: Context, month: String, summary: DashboardSummaryDto): File {
@@ -16,23 +14,23 @@ object MonthlyReportCsv {
             return "\"" + raw.replace("\"", "\"\"") + "\""
         }
         val rows = mutableListOf<List<Any?>>()
-        rows += listOf("RentalManager monthly report", month)
-        rows += emptyList()
-        rows += listOf("Financial summary", "Amount (INR)")
-        rows += listOf("Expected rent and utilities", summary.expected)
-        rows += listOf("Collected payments", summary.collected)
-        rows += listOf("Outstanding", summary.outstanding)
-        rows += listOf("Property expenses", summary.totalExpenses)
-        rows += listOf("Net income", summary.netIncome)
-        rows += emptyList()
-        rows += listOf("Expenses by property")
-        rows += listOf("Property", "Expense count", "Total (INR)")
-        summary.expensesByProperty.forEach { rows += listOf(it.propertyName, it.expenseCount, it.total) }
-        rows += emptyList()
-        rows += listOf("Outstanding rent")
-        rows += listOf("Tenant", "Property", "Room", "Billing month", "Due date", "Total due", "Paid", "Outstanding", "Status")
+        rows.add(listOf("RentalManager monthly report", month))
+        rows.add(emptyList())
+        rows.add(listOf("Financial summary", "Amount (INR)"))
+        rows.add(listOf("Expected rent and utilities", summary.expected))
+        rows.add(listOf("Collected payments", summary.collected))
+        rows.add(listOf("Outstanding", summary.outstanding))
+        rows.add(listOf("Property expenses", summary.totalExpenses))
+        rows.add(listOf("Net income", summary.netIncome))
+        rows.add(emptyList())
+        rows.add(listOf("Expenses by property"))
+        rows.add(listOf("Property", "Expense count", "Total (INR)"))
+        summary.expensesByProperty.forEach { rows.add(listOf(it.propertyName, it.expenseCount, it.total)) }
+        rows.add(emptyList())
+        rows.add(listOf("Outstanding rent"))
+        rows.add(listOf("Tenant", "Property", "Room", "Billing month", "Due date", "Total due", "Paid", "Outstanding", "Status"))
         summary.outstandingItems.forEach {
-            rows += listOf(it.tenantName, it.propertyName, it.roomNumber, it.billingMonth, it.dueDate, it.rentDue, it.paid, it.outstanding, it.status)
+            rows.add(listOf(it.tenantName, it.propertyName, it.roomNumber, it.billingMonth, it.dueDate, it.rentDue, it.paid, it.outstanding, it.status))
         }
         val csv = rows.joinToString("\n") { row -> row.joinToString(",") { cell(it) } }
         val directory = File(context.cacheDir, "reports").apply { mkdirs() }

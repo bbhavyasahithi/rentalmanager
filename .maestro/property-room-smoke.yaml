@@ -1,26 +1,10 @@
 appId: com.rental.app.debug
 ---
+# CI intentionally has no Supabase credentials or seeded authenticated user.
+# Property and room CRUD is covered by RentalManagerSmokeTest with a fake repository.
 - launchApp:
     clearState: true
-- assertVisible: "Good day 👋"
-- tapOn: "Properties"
-- assertVisible: "Your properties"
-- tapOn: "Add your first property"
-- tapOn: "Property name"
-- inputText: "Maestro UAT House"
-- tapOn: "Address"
-- inputText: "12 Automation Street"
-- tapOn: "Add property"
-- assertVisible: "Maestro UAT House"
-- tapOn: "1 room · Tap to view details"
-- assertVisible: "Rooms (1)"
-- assertVisible: "Room 1"
-- tapOn:
-    text: "Add room"
-    index: 0
-- tapOn: "Room name or number"
-- inputText: "Room 102"
-- tapOn: "Add room"
-- assertVisible: "Rooms (2)"
-- assertVisible: "Room 102"
-- assertVisible: "Vacant"
+- assertVisible: "RentalManager"
+- assertVisible: "Welcome back"
+- assertVisible: "Email address"
+- assertVisible: "Sign in"

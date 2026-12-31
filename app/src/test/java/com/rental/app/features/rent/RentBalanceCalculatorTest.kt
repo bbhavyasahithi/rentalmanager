@@ -8,8 +8,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RentBalanceCalculatorTest {
-    private fun record(due: Double = 1000.0, dueDate: String = "2026-04-05") =
-        RentRecordDto("rent-1", "tenancy-1", "2026-04-01", "2026-04-01", "2026-04-30", due, dueDate)
+    private fun record(due: Double = 1000.0, utilityDue: Double = 0.0, dueDate: String = "2026-04-05") =
+        RentRecordDto("rent-1", "tenancy-1", "2026-04-01", "2026-04-01", "2026-04-30", due, utilityDue, dueDate)
 
     private fun payment(id: String, amount: Double) =
         PaymentDto(id, "rent-1", amount, "2026-04-03", "UPI", null)
@@ -62,6 +62,28 @@ class RentBalanceCalculatorTest {
         assertEquals(0.30, result.paid, 0.000001)
         assertEquals(0.0, result.outstanding, 0.000001)
         assertEquals("Paid", result.status)
+    }
+
+    @Test fun utilityChargesAreIncludedInOutstandingBalance() {
+        val result = RentBalanceCalculator.summarize(
+            listOf(record(due = 1000.0, utilityDue = 300.0)),
+            listOf(payment("p1", 1000.0)), emptyList(), LocalDate.parse("2026-04-04")
+        ).single()
+        assertEquals(1000.0, result.paid, 0.001)
+        assertEquals(300.0, result.outstanding, 0.001)
+        assertEquals("Partially paid", result.status)
+    }
+
+    @Test fun reversingPaymentRestoresCombinedRentAndUtilityBalance() {
+        val result = RentBalanceCalculator.summarize(
+            listOf(record(due = 1000.0, utilityDue = 300.0)),
+            listOf(payment("p1", 1300.0)),
+            listOf(PaymentReversalDto("rev-1", "p1", "Reversed")),
+            LocalDate.parse("2026-04-04")
+        ).single()
+        assertEquals(0.0, result.paid, 0.001)
+        assertEquals(1300.0, result.outstanding, 0.001)
+        assertEquals("Unpaid", result.status)
     }
 
     @Test fun overdueStatusDependsOnRemainingBalanceAndDueDate() {

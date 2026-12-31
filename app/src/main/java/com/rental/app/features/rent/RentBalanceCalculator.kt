@@ -3,6 +3,7 @@ package com.rental.app.features.rent
 import com.rental.app.data.model.PaymentDto
 import com.rental.app.data.model.PaymentReversalDto
 import com.rental.app.data.model.RentRecordDto
+import com.rental.app.time.BusinessClock
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -16,7 +17,7 @@ object RentBalanceCalculator {
         records: List<RentRecordDto>,
         payments: List<PaymentDto>,
         reversals: List<PaymentReversalDto>,
-        today: LocalDate = LocalDate.now()
+        today: LocalDate = BusinessClock.today()
     ): List<RentRecordSummary> {
         val reversedPaymentIds = reversals.mapTo(mutableSetOf()) { it.paymentId }
         return records.map { record ->

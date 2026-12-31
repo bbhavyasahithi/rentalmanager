@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -25,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -33,11 +35,17 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.rental.app.data.remote.ConnectivityResult
+import com.rental.app.data.remote.SupabaseConfig
+import com.rental.app.data.remote.SupabaseConnectivityChecker
 import com.rental.app.data.remote.SupabaseClientProvider
 import io.github.jan.supabase.SupabaseClient
-import io.github.jan.supabase.auth.providers.Email
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 internal fun AuthGate() {
@@ -46,12 +54,25 @@ internal fun AuthGate() {
     var initializing by remember { mutableStateOf(true) }
     var authenticated by remember { mutableStateOf(false) }
     var configurationError by remember { mutableStateOf<String?>(null) }
+    var retryAttempt by remember { mutableStateOf(0) }
+    var connectivityRetry by remember { mutableStateOf(0) }
+    var connectivityResult by remember { mutableStateOf<ConnectivityResult?>(null) }
+    var sessionRestoreTimedOut by remember { mutableStateOf(false) }
     val parentViewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val sessionViewModelStoreOwner = remember(parentViewModelStoreOwner) {
         SessionScopedViewModelStoreOwner(parentViewModelStoreOwner)
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(client, connectivityRetry) {
+        if (client != null) {
+            connectivityResult = SupabaseConnectivityChecker().check(SupabaseConfig.fromBuildConfig())
+        }
+    }
+
+    LaunchedEffect(retryAttempt) {
+        sessionRestoreTimedOut = false
+        initializing = true
+        configurationError = null
         val result = SupabaseClientProvider.get()
         val configuredClient = result.getOrElse {
             configurationError = it.message ?: "Backend configuration is missing."
@@ -59,18 +80,36 @@ internal fun AuthGate() {
             return@LaunchedEffect
         }
         client = configuredClient
+        val initialStatus = withTimeoutOrNull(SESSION_RESTORE_TIMEOUT_MS) {
+            configuredClient.auth.sessionStatus.first { it != SessionStatus.Initializing }
+        }
+        if (initialStatus == null) {
+            sessionRestoreTimedOut = true
+            sessionViewModelStoreOwner.clear()
+            authenticated = false
+            initializing = false
+            configurationError = "Your saved session is taking too long to load. Check your connection and try again."
+        } else {
+            applySessionStatus(
+                initialStatus,
+                sessionViewModelStoreOwner,
+                onAuthenticated = { authenticated = it },
+                onInitializing = { initializing = it },
+                onError = { configurationError = it }
+            )
+        }
         configuredClient.auth.sessionStatus.collect { status ->
             when (status) {
-                SessionStatus.LoadingFromStorage -> initializing = true
-                SessionStatus.NetworkError -> {
+                SessionStatus.Initializing -> if (!sessionRestoreTimedOut) initializing = true
+                is SessionStatus.RefreshFailure -> {
                     // Do not retain account-scoped ViewModels when session ownership
                     // cannot be confirmed. ViewModelStore.clear() cancels their jobs.
                     sessionViewModelStoreOwner.clear()
                     authenticated = false
                     initializing = false
-                    configurationError = "We couldn't check your saved session. Check your internet connection and reopen the app."
+                    configurationError = "We couldn't check your saved session. Check your internet connection and try again."
                 }
-                SessionStatus.NotAuthenticated -> {
+                is SessionStatus.NotAuthenticated -> {
                     // A new account must never inherit the previous account's
                     // in-memory screen state or in-flight ViewModel work.
                     sessionViewModelStoreOwner.clear()
@@ -113,21 +152,51 @@ internal fun AuthGate() {
         }
         else -> AuthScreen(
             configurationError = configurationError,
-            client = client
+            client = client,
+            onRetry = { retryAttempt++ },
+            connectivityResult = connectivityResult,
+            onRetryConnectivity = { connectivityRetry++ }
         )
     }
 }
 
 @Composable
-private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
+private fun AuthScreen(configurationError: String?, client: SupabaseClient?, onRetry: () -> Unit, connectivityResult: ConnectivityResult?, onRetryConnectivity: () -> Unit) {
     var isSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(configurationError) }
+    var message by remember(configurationError) { mutableStateOf<String?>(configurationError) }
     val scope = rememberCoroutineScope()
     val validEmail = AuthInputValidator.isValidEmail(email)
     val validPassword = AuthInputValidator.isValidPassword(password)
+    val submitAuth: () -> Unit = {
+        val activeClient = client
+        if (activeClient != null && !busy && validEmail && validPassword) {
+            scope.launch {
+                busy = true
+                message = null
+                try {
+                    if (isSignUp) {
+                        activeClient.auth.signUpWith(Email) {
+                            this.email = email.trim()
+                            this.password = password
+                        }
+                        message = "Account request submitted. If email confirmation is enabled, check your inbox to verify your address."
+                    } else {
+                        activeClient.auth.signInWith(Email) {
+                            this.email = email.trim()
+                            this.password = password
+                        }
+                    }
+                } catch (failure: Exception) {
+                    message = AuthErrorMessage.forFailure(failure, signingUp = isSignUp)
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -148,7 +217,11 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
                 onValueChange = { email = it; message = null },
                 label = { Text("Email address") },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                isError = email.isNotBlank() && !validEmail,
+                supportingText = {
+                    if (email.isNotBlank() && !validEmail) Text("Enter a valid email address.")
+                },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy
             )
@@ -159,41 +232,38 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
                 label = { Text("Password (at least 8 characters)") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submitAuth() }),
+                isError = password.isNotBlank() && !validPassword,
+                supportingText = {
+                    if (password.isNotBlank() && !validPassword) Text("Use at least 8 characters.")
+                },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = !busy
             )
+            val connectivityMessage = when (connectivityResult) {
+                ConnectivityResult.Connected -> null
+                ConnectivityResult.NotConfigured -> "Backend configuration is missing or invalid."
+                ConnectivityResult.InvalidConfiguration -> "The backend rejected its public key. Please contact support."
+                ConnectivityResult.TimedOut -> "The connection check timed out."
+                ConnectivityResult.NetworkUnavailable -> "No connection to the service. Check your internet connection."
+                ConnectivityResult.ServiceUnavailable -> "The service is temporarily unavailable."
+                null -> null
+            }
+            if (connectivityMessage != null) {
+                Spacer(Modifier.height(10.dp))
+                Text(connectivityMessage, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onRetryConnectivity, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Check connection again")
+                }
+            }
             if (message != null) {
                 Spacer(Modifier.height(12.dp))
                 Text(message!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(20.dp))
             Button(
-                onClick = {
-                    val activeClient = client ?: return@Button
-                    scope.launch {
-                        busy = true
-                        message = null
-                        try {
-                            if (isSignUp) {
-                                activeClient.auth.signUpWith(Email) {
-                                    this.email = email.trim()
-                                    this.password = password
-                                }
-                                message = "Account request submitted. If email confirmation is enabled, check your inbox to verify your address."
-                            } else {
-                                activeClient.auth.signInWith(Email) {
-                                    this.email = email.trim()
-                                    this.password = password
-                                }
-                            }
-                        } catch (failure: Exception) {
-                            message = AuthErrorMessage.forFailure(failure, signingUp = isSignUp)
-                        } finally {
-                            busy = false
-                        }
-                    }
-                },
+                onClick = { submitAuth() },
                 enabled = client != null && !busy && validEmail && validPassword,
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp)
@@ -208,9 +278,18 @@ private fun AuthScreen(configurationError: String?, client: SupabaseClient?) {
             ) {
                 Text(if (isSignUp) "Already have an account? Sign in" else "New to RentalManager? Create an account")
             }
+            if (client != null && configurationError != null) {
+                TextButton(onClick = onRetry, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                    Text("Try again")
+                }
+            }
             if (client == null && configurationError != null) {
                 Text(
-                    "Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to local.properties, then rebuild.",
+                    if (BuildConfig.DEBUG) {
+                        "Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to local.properties, then rebuild."
+                    } else {
+                        "The service is temporarily unavailable. Please try again later."
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -242,5 +321,37 @@ private class SessionScopedViewModelStoreOwner(
 
     fun clear() {
         viewModelStore.clear()
+    }
+}
+
+
+private const val SESSION_RESTORE_TIMEOUT_MS = 10_000L
+
+private fun applySessionStatus(
+    status: SessionStatus,
+    sessionViewModelStoreOwner: SessionScopedViewModelStoreOwner,
+    onAuthenticated: (Boolean) -> Unit,
+    onInitializing: (Boolean) -> Unit,
+    onError: (String?) -> Unit
+) {
+    when (status) {
+        SessionStatus.Initializing -> onInitializing(true)
+        is SessionStatus.RefreshFailure -> {
+            sessionViewModelStoreOwner.clear()
+            onAuthenticated(false)
+            onInitializing(false)
+            onError("We couldn't check your saved session. Check your internet connection and try again.")
+        }
+        is SessionStatus.NotAuthenticated -> {
+            sessionViewModelStoreOwner.clear()
+            onAuthenticated(false)
+            onInitializing(false)
+            onError(null)
+        }
+        is SessionStatus.Authenticated -> {
+            onAuthenticated(true)
+            onInitializing(false)
+            onError(null)
+        }
     }
 }

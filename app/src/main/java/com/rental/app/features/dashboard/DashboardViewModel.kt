@@ -6,6 +6,7 @@ import com.rental.app.data.model.DashboardSummaryDto
 import com.rental.app.data.model.PropertyDto
 import com.rental.app.data.repository.DashboardRepository
 import com.rental.app.data.repository.PropertyRepository
+import com.rental.app.time.BusinessClock
 import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class DashboardUiState(
-    val month: String = YearMonth.now().toString() + "-01",
+    val month: String = BusinessClock.currentMonth().toString() + "-01",
     val properties: List<PropertyDto> = emptyList(),
     val selectedPropertyId: String? = null,
     val summary: DashboardSummaryDto? = null,
@@ -42,7 +43,7 @@ class DashboardViewModel(
     }
 
     fun shiftMonth(offset: Long) {
-        val current = runCatching { YearMonth.parse(_state.value.month.take(7)) }.getOrElse { YearMonth.now() }
+        val current = runCatching { YearMonth.parse(_state.value.month.take(7)) }.getOrElse { BusinessClock.currentMonth() }
         _state.update { it.copy(month = current.plusMonths(offset).toString() + "-01") }
         refresh(loadProperties = false)
     }

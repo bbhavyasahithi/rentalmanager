@@ -13,9 +13,9 @@ object BusinessClock {
     const val ZONE_ID = "Asia/Kolkata"
     val zone: ZoneId = ZoneId.of(ZONE_ID)
 
-    fun today(clock: Clock = Clock.system(zone)): LocalDate = LocalDate.now(clock)
+    fun today(clock: Clock = Clock.system(zone)): LocalDate = LocalDate.now(clock.withZone(zone))
 
-    fun currentMonth(clock: Clock = Clock.system(zone)): YearMonth = YearMonth.now(clock)
+    fun currentMonth(clock: Clock = Clock.system(zone)): YearMonth = YearMonth.now(clock.withZone(zone))
 
     fun atNineAm(date: LocalDate): java.time.Instant =
         date.atTime(9, 0).atZone(zone).toInstant()

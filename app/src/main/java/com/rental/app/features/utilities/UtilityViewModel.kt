@@ -7,6 +7,7 @@ import com.rental.app.data.model.UtilityReadingDto
 import com.rental.app.data.model.TenancyDto
 import com.rental.app.data.model.TenantDto
 import com.rental.app.data.repository.UtilityRepository
+import com.rental.app.time.BusinessClock
 import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -38,7 +39,8 @@ object UtilityValidator {
         if (value <= BigDecimal.ZERO || value.scale().coerceAtLeast(0) > 4) return "Rate must be positive with up to four decimal places."
         return null
     }
-    fun validateReading(previous: String, current: String, date: String, today: LocalDate = LocalDate.now()): String? {
+
+    fun validateReading(previous: String, current: String, date: String, today: LocalDate = BusinessClock.today()): String? {
         val before = previous.toBigDecimalOrNull() ?: return "Enter the previous meter reading."
         val after = current.toBigDecimalOrNull() ?: return "Enter the current meter reading."
         if (before < BigDecimal.ZERO || after < before) return "Current reading cannot be lower than previous reading."
@@ -47,30 +49,29 @@ object UtilityValidator {
         if (parsed.isAfter(today)) return "Reading date cannot be in the future."
         return null
     }
-    fun billReading(reading: UtilityReadingDto, tenancyId: String) {
-        if (_state.value.saving) return
-        val readingId = reading.id ?: return
-        val month = reading.readingDate.take(7) + "-01"
-        viewModelScope.launch {
-            _state.update { it.copy(saving = true, error = null, message = null) }
-            try {
-                repository.billReading(readingId, tenancyId, month)
-                _state.update { it.copy(saving = false, billedReadingIds = it.billedReadingIds + readingId, message = "Utility charge added to the selected tenancy's rent balance.") }
-            } catch (failure: Throwable) {
-                if (failure is CancellationException) throw failure
-                _state.update { it.copy(saving = false, error = failure.message ?: "Couldn't bill this utility reading.") }
-            }
-        }
-    }
-
 }
 
 class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() {
+    private var loadVersion = 0
     private val _state = MutableStateFlow(UtilityState())
     val state: StateFlow<UtilityState> = _state.asStateFlow()
 
     fun load(propertyId: String, landlordId: String) {
-        _state.update { it.copy(propertyId = propertyId, landlordId = landlordId, loading = true, error = null) }
+        val requestVersion = ++loadVersion
+        _state.update {
+            it.copy(
+                propertyId = propertyId,
+                landlordId = landlordId,
+                meters = emptyList(),
+                tenancies = emptyList(),
+                tenants = emptyList(),
+                billedReadingIds = emptySet(),
+                readingsByMeter = emptyMap(),
+                loading = true,
+                error = null,
+                message = null
+            )
+        }
         viewModelScope.launch {
             try {
                 val meters = repository.getMeters(propertyId)
@@ -78,10 +79,23 @@ class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() 
                 val charges = repository.getCharges()
                 val tenancies = repository.getTenancies(propertyId)
                 val tenants = repository.getTenants()
-                _state.update { it.copy(meters = meters, readingsByMeter = readings, tenancies = tenancies, tenants = tenants, billedReadingIds = charges.mapTo(mutableSetOf()) { it.readingId }, loading = false) }
+                if (requestVersion == loadVersion) {
+                    _state.update {
+                        it.copy(
+                            meters = meters,
+                            readingsByMeter = readings,
+                            tenancies = tenancies,
+                            tenants = tenants,
+                            billedReadingIds = charges.mapTo(mutableSetOf()) { charge -> charge.readingId },
+                            loading = false
+                        )
+                    }
+                }
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
-                _state.update { it.copy(loading = false, error = failure.message ?: "Couldn't load utility meters.") }
+                if (requestVersion == loadVersion) {
+                    _state.update { it.copy(loading = false, error = failure.message ?: "Couldn't load utility meters.") }
+                }
             }
         }
     }
@@ -92,7 +106,7 @@ class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() 
         val owner = s.landlordId ?: return
         UtilityValidator.validateMeter(type, name, rate)?.let { error -> _state.update { it.copy(error = error) }; return }
         viewModelScope.launch {
-            _state.update { it.copy(saving = true, error = null) }
+            _state.update { it.copy(saving = true, error = null, message = null) }
             try {
                 val meter = repository.addMeter(UtilityMeterDto(landlordId = owner, propertyId = property, utilityType = type, meterName = name.trim(), ratePerUnit = rate.toDouble()))
                 _state.update { it.copy(meters = it.meters + meter, saving = false, message = "Meter added.") }
@@ -108,7 +122,7 @@ class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() 
         UtilityValidator.validateReading(previous, current, date)?.let { error -> _state.update { it.copy(error = error) }; return }
         if (_state.value.saving) return
         viewModelScope.launch {
-            _state.update { it.copy(saving = true, error = null) }
+            _state.update { it.copy(saving = true, error = null, message = null) }
             try {
                 val row = repository.addReading(UtilityReadingDto(
                     landlordId = owner, meterId = requireNotNull(meter.id), readingDate = date,
@@ -119,6 +133,22 @@ class UtilityViewModel(private val repository: UtilityRepository) : ViewModel() 
             } catch (failure: Throwable) {
                 if (failure is CancellationException) throw failure
                 _state.update { it.copy(saving = false, error = failure.message ?: "Couldn't save meter reading.") }
+            }
+        }
+    }
+
+    fun billReading(reading: UtilityReadingDto, tenancyId: String) {
+        if (_state.value.saving) return
+        val readingId = reading.id ?: return
+        val month = reading.readingDate.take(7) + "-01"
+        viewModelScope.launch {
+            _state.update { it.copy(saving = true, error = null, message = null) }
+            try {
+                repository.billReading(readingId, tenancyId, month)
+                _state.update { it.copy(saving = false, billedReadingIds = it.billedReadingIds + readingId, message = "Utility charge added to the selected tenancy's rent balance.") }
+            } catch (failure: Throwable) {
+                if (failure is CancellationException) throw failure
+                _state.update { it.copy(saving = false, error = failure.message ?: "Couldn't bill this utility reading.") }
             }
         }
     }

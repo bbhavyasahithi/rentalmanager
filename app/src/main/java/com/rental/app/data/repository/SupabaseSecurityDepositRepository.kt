@@ -5,7 +5,8 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.query.filter.eq
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 class SupabaseSecurityDepositRepository(
     private val client: SupabaseClient
@@ -32,7 +33,7 @@ class SupabaseSecurityDepositRepository(
         requireSession()
         return client.postgrest.rpc(
             "record_security_deposit_transaction",
-            kotlinx.serialization.json.buildJsonObject {
+            buildJsonObject {
                 put("p_tenancy_id", tenancyId)
                 put("p_transaction_type", type)
                 put("p_amount", amount)

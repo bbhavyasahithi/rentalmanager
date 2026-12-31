@@ -37,6 +37,7 @@ import com.rental.app.data.repository.SupabaseDashboardRepository
 import com.rental.app.data.repository.SupabasePropertyRepository
 import com.rental.app.features.dashboard.DashboardMoneyFormatter
 import com.rental.app.features.dashboard.DashboardViewModel
+import com.rental.app.time.BusinessClock
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -69,7 +70,7 @@ internal fun DashboardRoute(
     LaunchedEffect(refreshKey) {
         vm.load()
     }
-    val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { YearMonth.now() }
+    val month = runCatching { YearMonth.parse(state.month.take(7)) }.getOrElse { BusinessClock.currentMonth() }
     val summary = state.summary
 
     LazyColumn(

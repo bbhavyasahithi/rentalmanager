@@ -48,23 +48,17 @@ select results_eq(
 );
 select throws_ok(
     $$insert into public.profiles (id, full_name)
-      values ('22222222-2222-4222-8222-222222222222', 'Forged owner')$$,
-    '42501',
-    'landlord A cannot insert a profile for landlord B'
-);
+      values ('22222222-2222-4222-8222-222222222222', 'Forged owner')$$, '42501', null, 'landlord A cannot insert a profile for landlord B');
 select is_empty(
-    $update public.profiles
+    $$update public.profiles
       set full_name = 'Tampered'
       where id = '22222222-2222-4222-8222-222222222222'
-      returning id$,
+      returning id$$,
     'landlord A cannot update landlord B profile'
 );
 select throws_ok(
-    $delete from public.profiles
-      where id = '22222222-2222-4222-8222-222222222222'$,
-    '42501',
-    'landlord A cannot delete landlord B profile'
-);
+    $$delete from public.profiles
+      where id = '22222222-2222-4222-8222-222222222222'$$, '42501', null, 'landlord A cannot delete landlord B profile');
 
 -- Landlord B can access their own row independently.
 set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
@@ -74,10 +68,10 @@ select is(
     'landlord B sees exactly their own profile'
 );
 select results_eq(
-    $update public.profiles
+    $$update public.profiles
       set full_name = 'Landlord B Updated'
       where id = '22222222-2222-4222-8222-222222222222'
-      returning id$,
+      returning id$$,
     ARRAY['22222222-2222-4222-8222-222222222222'::uuid],
     'landlord B can update their own profile'
 );
@@ -91,21 +85,12 @@ select is(
     'anonymous users cannot read profiles'
 );
 select throws_ok(
-    $insert into public.profiles (id, full_name)
-      values ('33333333-3333-4333-8333-333333333333', 'Anonymous')$,
-    '42501',
-    'anonymous users cannot insert profiles'
-);
+    $$insert into public.profiles (id, full_name)
+      values ('33333333-3333-4333-8333-333333333333', 'Anonymous')$$, '42501', null, 'anonymous users cannot insert profiles');
 select throws_ok(
-    $update public.profiles set full_name = 'Anonymous tampering'$,
-    '42501',
-    'anonymous users cannot update profiles'
-);
+    $$update public.profiles set full_name = 'Anonymous tampering'$$, '42501', null, 'anonymous users cannot update profiles');
 select throws_ok(
-    $delete from public.profiles$,
-    '42501',
-    'anonymous users cannot delete profiles'
-);
+    $$delete from public.profiles$$, '42501', null, 'anonymous users cannot delete profiles');
 
 select * from finish();
 rollback;

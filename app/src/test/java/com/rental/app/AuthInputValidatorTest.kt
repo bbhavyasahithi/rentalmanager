@@ -24,7 +24,7 @@ class AuthInputValidatorTest {
         assertFalse(AuthInputValidator.isValidPassword("short7"))
         assertTrue(AuthInputValidator.isValidPassword("safePass8"))
     }
-}
+
 
     @Test
     fun authenticationFailuresShowSafeMessagesWithoutBackendDetails() {
@@ -46,3 +46,4 @@ class AuthInputValidatorTest {
         assertTrue(message.contains("try again"))
         assertFalse(message.contains("socket details"))
     }
+}

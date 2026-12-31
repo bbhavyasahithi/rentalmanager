@@ -5,7 +5,7 @@ create table if not exists public.property_expenses (
  property_id uuid not null,
  category text not null check (category in ('maintenance','repairs','utilities','taxes','insurance','cleaning','other')),
  description text not null check (char_length(btrim(description)) > 0),
- amount numeric(12,2) not null check (amount > 0 and amount = round(amount,2)),
+ amount numeric(12,3) not null check (amount > 0 and amount = round(amount,2)),
  expense_date date not null check (expense_date <= (now() at time zone 'Asia/Kolkata')::date),
  notes text,
  created_at timestamptz not null default now(),
