@@ -27,8 +27,8 @@ insert into public.property_documents
 select has_table('public','property_documents','property document metadata table exists');
 select has_column('public','property_documents','storage_path','storage path is recorded');
 select has_column('public','property_documents','tenancy_id','documents can be linked to a tenancy');
-select has_constraint('public','tenancies','tenancies_document_identity_unique','tenancy exposes a composite identity for document links');
-select has_constraint('public','property_documents','property_documents_tenancy_identity_fk','document tenancy, tenant and property must match');
+select has_unique('public','tenancies','tenancies_document_identity_unique','tenancy exposes a composite identity for document links');
+select has_fk('public','property_documents','property_documents_tenancy_identity_fk','document tenancy, tenant and property must match');
 select ok((select relrowsecurity from pg_class where oid='public.property_documents'::regclass),'document metadata has RLS enabled');
 select is((select public from storage.buckets where id='rental-documents'),false,'rental document bucket is private');
 select is((select file_size_limit from storage.buckets where id='rental-documents'),10485760::bigint,'document bucket enforces 10 MB maximum');
@@ -40,7 +40,7 @@ select has_policy('storage','objects','rental_documents_delete_own','storage del
 set local role authenticated;
 set local request.jwt.claim.sub = 'a4111111-1111-4111-8111-111111111111';
 select is((select count(*)::integer from public.property_documents),1,'landlord A sees only own document metadata');
-select throws_ok($$insert into public.property_documents (landlord_id,property_id,tenant_id,tenancy_id,document_name,storage_path,mime_type,file_size_bytes) values ('a4111111-1111-4111-8111-111111111111','a5111111-1111-4111-8111-111111111111','a7122222-2222-4222-8222-222222222222','a8111111-1111-4111-8111-111111111111','Mismatched tenant','a4111111-1111-4111-8111-111111111111/mismatch.pdf','application/pdf',100)$$,'23503','document tenant must match its linked tenancy');
-select throws_ok($$insert into public.property_documents (landlord_id,property_id,tenant_id,tenancy_id,document_name,storage_path,mime_type,file_size_bytes) values ('a4222222-2222-4222-8222-222222222222','a5222222-2222-4222-8222-222222222222','a7222222-2222-4222-8222-222222222222','a8222222-2222-4222-8222-222222222222','Forged owner','a4222222-2222-4222-8222-222222222222/forged.pdf','application/pdf',100)$$,'42501','landlord A cannot insert landlord B document metadata');
+select throws_ok($$$insert into public.property_documents (landlord_id,property_id,tenant_id,tenancy_id,document_name,storage_path,mime_type,file_size_bytes) values ('a4111111-1111-4111-8111-111111111111','a5111111-1111-4111-8111-111111111111','a7122222-2222-4222-8222-222222222222','a8111111-1111-4111-8111-111111111111','Mismatched tenant','a4111111-1111-4111-8111-111111111111/mismatch.pdf','application/pdf',100)$$$, '23503', null, 'document tenant must match its linked tenancy');
+select throws_ok($$$insert into public.property_documents (landlord_id,property_id,tenant_id,tenancy_id,document_name,storage_path,mime_type,file_size_bytes) values ('a4222222-2222-4222-8222-222222222222','a5222222-2222-4222-8222-222222222222','a7222222-2222-4222-8222-222222222222','a8222222-2222-4222-8222-222222222222','Forged owner','a4222222-2222-4222-8222-222222222222/forged.pdf','application/pdf',100)$$$, '42501', null, 'landlord A cannot insert landlord B document metadata');
 select * from finish();
 rollback;
