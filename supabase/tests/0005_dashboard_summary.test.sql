@@ -22,7 +22,7 @@ insert into public.tenants (id,landlord_id,full_name,phone) values
 insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start_date,monthly_rent) values
 ('b5555555-5555-4555-8555-555555555555','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555555',current_date - 1,12000);
 insert into public.tenancies (id,landlord_id,tenant_id,property_id,room_id,start_date,end_date,monthly_rent) values
-('b5555555-5555-4555-8555-555555555556','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555556',current_date - 2,6000,current_date - 1);
+('b5555555-5555-4555-8555-555555555556','75555555-5555-4555-8555-555555555555','a5555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','95555555-5555-4555-8555-555555555556',current_date - 2,current_date - 1,6000);
 
 insert into public.property_expenses(landlord_id,property_id,category,description,amount,expense_date) values
 ('75555555-5555-4555-8555-555555555555','85555555-5555-4555-8555-555555555555','maintenance','M5 lift repair',500,current_date),
@@ -49,9 +49,9 @@ select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)-
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'occupiedRooms')::integer,2,'only rooms with a tenancy active today are occupied');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'vacantRooms')::integer,1,'room whose tenancy ended yesterday is vacant today');
 
-select lives_ok($$$select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',3000,current_date,'d5555555-5555-4555-8555-555555555555',null,null)$$$,'first partial payment is accepted');
-select lives_ok($$$select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',2000,current_date,'d5555555-5555-4555-8555-555555555556',null,null)$$$,'second partial payment is accepted');
-select lives_ok($$$select public.reverse_rent_payment((select id from public.payments where idempotency_key='d5555555-5555-4555-8555-555555555555'),'Duplicate entry')$$$,'reversal is recorded');
+select lives_ok($select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',3000,current_date,'d5555555-5555-4555-8555-555555555555',null,null)$,'first partial payment is accepted');
+select lives_ok($select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',2000,current_date,'d5555555-5555-4555-8555-555555555556',null,null)$,'second partial payment is accepted');
+select lives_ok($select public.reverse_rent_payment((select id from public.payments where idempotency_key='d5555555-5555-4555-8555-555555555555'),'Duplicate entry')$,'reversal is recorded');
 
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'expected')::numeric,23000::numeric,'expected rent is based on selected billing month');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'collected')::numeric,2000::numeric,'reversed payment is excluded from collected total');
@@ -67,7 +67,7 @@ select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->1->>'roomNumber', '501', null, 'same tenant and month retain a separate second tenancy row');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->0->>'status','Overdue','unpaid outstanding tenancy is marked overdue');
 select is(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'->1->>'status','Partially paid · Overdue','past-due partially paid balance is marked partially paid and overdue');
-select lives_ok($$$select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',10000,current_date,'d5555555-5555-4555-8555-555555555557',null,null)$$$,'remaining balance payment completes the rent record');
+select lives_ok($select public.record_rent_payment('c5555555-5555-4555-8555-555555555555',10000,current_date,'d5555555-5555-4555-8555-555555555557',null,null)$,'remaining balance payment completes the rent record');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'collected')::numeric,12000::numeric,'fully paid record contributes all valid payments to collected');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'outstanding')::numeric,11000::numeric,'only unpaid tenancies remain outstanding after first is paid');
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'totalExpenses')::numeric,1250::numeric,'dashboard sums expenses for the selected billing month');
@@ -75,7 +75,7 @@ select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)-
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date,'85555555-5555-4555-8555-555555555555')->>'totalExpenses')::numeric,500::numeric,'property filter scopes expense totals');
 select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'expensesByProperty'),2,'dashboard returns property-wise expense totals');
 select is(jsonb_array_length(public.get_dashboard_summary(date_trunc('month',current_date)::date)->'outstandingItems'),2,'fully paid record is excluded while unpaid tenancies remain');
-select throws_ok($$$select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$$$, '22023', null, 'billing month must be the first day');
+select throws_ok($select public.get_dashboard_summary(date_trunc('month',current_date)::date + 1)$, '22023', null, 'billing month must be the first day');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'expected')::numeric,0::numeric,'empty billing month has zero expected rent');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'collected')::numeric,0::numeric,'empty billing month has zero collected rent');
 select is((public.get_dashboard_summary((date_trunc('month',current_date) + interval '1 month')::date)->>'outstanding')::numeric,0::numeric,'empty billing month has zero outstanding rent');
@@ -89,11 +89,11 @@ select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)-
 
 reset role;
 set local role anon;
-select throws_ok($$$select public.get_dashboard_summary(date_trunc('month',current_date)::date)$$$, '42501', null, 'anonymous users cannot execute dashboard summary');
+select throws_ok($select public.get_dashboard_summary(date_trunc('month',current_date)::date)$, '42501', null, 'anonymous users cannot execute dashboard summary');
 reset role;
 set local role authenticated;
 
-select throws_ok($$$select public.get_dashboard_summary(date_trunc('month',current_date)::date,'86666666-6666-4666-8666-666666666666')$$$, 'P0002', null, 'another landlord property filter is rejected');
+select throws_ok($select public.get_dashboard_summary(date_trunc('month',current_date)::date,'86666666-6666-4666-8666-666666666666')$, 'P0002', null, 'another landlord property filter is rejected');
 
 set local request.jwt.claim.sub = '76666666-6666-4666-8666-666666666666';
 select is((public.get_dashboard_summary(date_trunc('month',current_date)::date)->>'propertyCount')::integer,1,'landlord B sees only own dashboard scope');
