@@ -139,6 +139,19 @@ internal fun PropertiesRoute(
             client.auth.currentUserOrNull()?.id?.let { owner -> expenseVm.load(id, owner); utilityVm.load(id, owner) }
         }
     }
+    LaunchedEffect(expenseState.message) {
+        if (expenseState.message == "Expense saved.") {
+            addingExpense = false
+            editingExpense = null
+        } else if (expenseState.message == "Expense deleted.") {
+            deletingExpense = null
+        }
+    }
+    LaunchedEffect(utilityState.message) {
+        if (utilityState.message == "Meter added.") addingMeter = false
+        if (utilityState.message?.startsWith("Reading saved.") == true) readingMeter = null
+        if (utilityState.message == "Utility charge added to the selected tenancy's rent balance.") billingReading = null
+    }
 
     if (selectedProperty != null) {
         val property = state.properties.firstOrNull { it.id == selectedProperty?.id } ?: selectedProperty!!
@@ -313,10 +326,10 @@ internal fun PropertiesRoute(
     if (addingExpense) PropertyExpenseDialog(
         title = "Add expense",
         saving = expenseState.saving,
-        onDismiss = { addingExpense = false },
+        error = expenseState.error,
+        onDismiss = { if (!expenseState.saving) addingExpense = false },
         onSave = { category, description, amount, date, notes ->
             expenseVm.save(null, category, description, amount, date, notes)
-            addingExpense = false
         }
     )
     editingExpense?.let { expense ->
@@ -324,10 +337,10 @@ internal fun PropertiesRoute(
             title = "Edit expense",
             initial = expense,
             saving = expenseState.saving,
-            onDismiss = { editingExpense = null },
+            error = expenseState.error,
+            onDismiss = { if (!expenseState.saving) editingExpense = null },
             onSave = { category, description, amount, date, notes ->
                 expenseVm.save(expense, category, description, amount, date, notes)
-                editingExpense = null
             }
         )
     }
@@ -335,12 +348,16 @@ internal fun PropertiesRoute(
         AlertDialog(
             onDismissRequest = { if (expenseState.deletingId == null) deletingExpense = null },
             title = { Text("Delete expense?") },
-            text = { Text("Delete ${expense.description} from this property's expense history?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Delete ${expense.description} from this property's expense history?")
+                    expenseState.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            },
             confirmButton = {
                 TextButton(enabled = expenseState.deletingId == null, onClick = {
                     expense.id?.let(expenseVm::delete)
-                    deletingExpense = null
-                }) { Text("Delete") }
+                }) { Text(if (expenseState.deletingId != null) "Deleting…" else "Delete") }
             },
             dismissButton = { TextButton(onClick = { deletingExpense = null }) { Text("Cancel") } }
         )
@@ -349,18 +366,19 @@ internal fun PropertiesRoute(
 
     if (addingMeter) UtilityMeterDialog(
         saving = utilityState.saving,
-        onDismiss = { addingMeter = false },
-        onSave = { type, name, rate -> utilityVm.addMeter(type, name, rate); addingMeter = false }
+        error = utilityState.error,
+        onDismiss = { if (!utilityState.saving) addingMeter = false },
+        onSave = { type, name, rate -> utilityVm.addMeter(type, name, rate) }
     )
     readingMeter?.let { meter ->
         UtilityReadingDialog(
             meter = meter,
             latest = utilityState.readingsByMeter[meter.id].orEmpty().firstOrNull(),
             saving = utilityState.saving,
-            onDismiss = { readingMeter = null },
+            error = utilityState.error,
+            onDismiss = { if (!utilityState.saving) readingMeter = null },
             onSave = { previous, current, date, notes ->
                 utilityVm.addReading(meter, previous, current, date, notes)
-                readingMeter = null
             }
         )
     }
@@ -377,8 +395,9 @@ internal fun PropertiesRoute(
             },
             tenants = utilityState.tenants,
             saving = utilityState.saving,
-            onDismiss = { billingReading = null },
-            onBill = { tenancyId -> utilityVm.billReading(reading, tenancyId); billingReading = null }
+            error = utilityState.error,
+            onDismiss = { if (!utilityState.saving) billingReading = null },
+            onBill = { tenancyId -> utilityVm.billReading(reading, tenancyId) }
         )
     }
 
@@ -431,6 +450,7 @@ private fun UtilityBillingDialog(
     tenancies: List<com.rental.app.data.model.TenancyDto>,
     tenants: List<com.rental.app.data.model.TenantDto>,
     saving: Boolean,
+    error: String?,
     onDismiss: () -> Unit,
     onBill: (String) -> Unit
 ) {
@@ -440,6 +460,7 @@ private fun UtilityBillingDialog(
     val chosen = tenancies.firstOrNull { it.id == selected }
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Add utility charge to rent") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Text("Reading charge: ₹${"%.2f".format(reading.totalCharge ?: 0.0)}")
             if (tenancies.isEmpty()) Text("No active tenancy matches this meter and reading date.")
             else {
@@ -465,13 +486,14 @@ private fun UtilityBillingDialog(
 }
 
 @Composable
-private fun UtilityMeterDialog(saving: Boolean, onDismiss: () -> Unit, onSave: (String, String, String) -> Unit) {
+private fun UtilityMeterDialog(saving: Boolean, error: String?, onDismiss: () -> Unit, onSave: (String, String, String) -> Unit) {
     var type by rememberSaveable { mutableStateOf("electricity") }
     var name by rememberSaveable { mutableStateOf("") }
     var rate by rememberSaveable { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Add utility meter") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             androidx.compose.foundation.layout.Box {
                 TextButton(onClick = { expanded = true }) { Text("Utility: " + type.replaceFirstChar { it.uppercase() }) }
                 androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -492,6 +514,7 @@ private fun UtilityReadingDialog(
     meter: UtilityMeterDto,
     latest: com.rental.app.data.model.UtilityReadingDto?,
     saving: Boolean,
+    error: String?,
     onDismiss: () -> Unit,
     onSave: (String, String, String, String?) -> Unit
 ) {
@@ -502,6 +525,7 @@ private fun UtilityReadingDialog(
     val units = (current.toDoubleOrNull() ?: 0.0) - (previous.toDoubleOrNull() ?: 0.0)
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Add ${meter.utilityType} reading") }, text = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             OutlinedTextField(previous, { previous = it }, label = { Text("Previous reading") }, singleLine = true)
             OutlinedTextField(current, { current = it }, label = { Text("Current reading") }, singleLine = true)
             Text("Consumption: ${if (units >= 0) units else 0.0} ${meter.unitLabel}")
@@ -518,6 +542,7 @@ private fun PropertyExpenseDialog(
     title: String,
     initial: PropertyExpenseDto? = null,
     saving: Boolean,
+    error: String?,
     onDismiss: () -> Unit,
     onSave: (String, String, String, String, String?) -> Unit
 ) {
@@ -531,6 +556,7 @@ private fun PropertyExpenseDialog(
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 var categoryMenuExpanded by remember { mutableStateOf(false) }
                 androidx.compose.foundation.layout.Box {
                     TextButton(onClick = { categoryMenuExpanded = true }) {
